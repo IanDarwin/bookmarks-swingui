@@ -4,9 +4,12 @@ Works by running a shell script that accesses the database
 using psql over ssh to the server. Slow, but it basically works.
 
 TODO:
-	Both lists need to scroll(!)
+	Both lists need to scroll fully at all sizes.
 
-	Add a MenuBar and an Edit menu to at least add new topics, new bookmarks
+	Add a MenuBar with:
+		 an Edit menu to:
+			add new topics, new bookmarks
+			Find in current topic bookmarks
 
 	Resizing should work.
 

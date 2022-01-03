@@ -41,11 +41,12 @@ public class QdUi {
 		}
 	}
 
-	static final int WIDTH = 800, GUTTER = 10, HEIGHT = 600;
+	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
 
 	private JFrame jf = new JFrame("Bookmarks");
 	private QdUi() {
 		jf.setLayout(new BorderLayout());
+		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 		Dao dao = new QDDao();
 
@@ -57,7 +58,7 @@ public class QdUi {
 
 		topics.setBackground(Color.PINK);
 		topics.setPreferredSize(new Dimension(200, HEIGHT));
-		jf.add(BorderLayout.WEST, topics);
+		jf.add(BorderLayout.WEST, new JScrollPane(topics));
 		topicList.addAll(dao.topics());
 		
 		topics.addListSelectionListener(e-> {
@@ -72,7 +73,7 @@ public class QdUi {
 		bookmarksList.add("An interesting article or two will appear here");
 		bookmarks.setBackground(Color.CYAN);
 		bookmarks.setPreferredSize(new Dimension(600, HEIGHT));
-		jf.add(BorderLayout.EAST, bookmarks);
+		jf.add(BorderLayout.EAST, new JScrollPane(bookmarks));
 		bookmarks.addListSelectionListener(evt-> {
 			if (evt.getValueIsAdjusting())
 				// Avoid doing the update twice
