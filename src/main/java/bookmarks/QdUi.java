@@ -1,0 +1,137 @@
+package bookmarks;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Desktop;
+import java.awt.Dimension;
+import java.awt.event.*;
+import java.io.*;
+import java.net.URI;
+import java.sql.*;
+import java.util.*;
+import javax.swing.*;
+
+public class QdUi {
+
+	static Desktop desktop = null;
+
+	public static void main(String[] args) {
+
+        if (Desktop.isDesktopSupported()) {
+            desktop = Desktop.getDesktop();
+        } else {
+            JOptionPane.showMessageDialog(null, "no desktop support");
+            return;
+        }
+
+		new QdUi().setVisible(true);
+	}
+
+	record Topic(String shortName, String description) {
+		@Override
+		public String toString() {
+			return description;
+		}
+	}
+
+	record Bookmark(String title, String url) {
+		@Override
+		public String toString() {
+			return title;
+		}
+	}
+
+	static final int WIDTH = 800, GUTTER = 10, HEIGHT = 600;
+
+	private JFrame jf = new JFrame("Bookmarks");
+	private QdUi() {
+		jf.setLayout(new BorderLayout());
+
+		Dao dao = new Dao();
+
+		List topicList = new Vector();
+		List bookmarksList = new Vector();
+
+		JList<Topic> topics = new JList((Vector)topicList);
+		JList<Bookmark> bookmarks = new JList((Vector)bookmarksList);
+
+		topics.setBackground(Color.PINK);
+		topics.setPreferredSize(new Dimension(200, HEIGHT));
+		jf.add(BorderLayout.WEST, topics);
+		topicList.addAll(dao.topics());
+		
+		topics.addListSelectionListener(e-> {
+			if (e.getValueIsAdjusting())
+				// Avoid doing the update twice
+				return;
+			bookmarksList.clear();
+			bookmarksList.addAll(dao.bookmarks(topics.getSelectedValue().shortName));
+			bookmarks.updateUI();
+		});
+
+		bookmarksList.add("An interesting article or two will appear here");
+		bookmarks.setBackground(Color.CYAN);
+		bookmarks.setPreferredSize(new Dimension(600, HEIGHT));
+		jf.add(BorderLayout.EAST, bookmarks);
+		bookmarks.addListSelectionListener(evt-> {
+			if (evt.getValueIsAdjusting())
+				// Avoid doing the update twice
+				return;
+			var urlStr = bookmarks.getSelectedValue().url;
+			if (desktop.isSupported(Desktop.Action.BROWSE)) {
+				try {
+					desktop.browse(new java.net.URI(urlStr));
+				} catch (Exception ex) {
+					JOptionPane.showMessageDialog(jf, "Desktop.browse() failed: " + ex);
+				}
+			} else {
+				JOptionPane.showMessageDialog(jf, "Desktop doesn't support browse(); can't view " + urlStr);
+			}
+		});
+		jf.setSize(WIDTH + GUTTER, HEIGHT);
+	}
+	private void setVisible(boolean vis) {
+		jf.setVisible(vis);
+	}
+
+	private class Dao {
+		List<Topic> topics() {
+			List<Topic> ret = new ArrayList<>();
+			try {
+				final Process p = Runtime.getRuntime().exec("bookmark -t");
+				var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
+				String line;
+				while ((line = is.readLine()) != null) {
+					String[] split = line.split("\\|");
+					if (split.length != 3) {
+						continue;	 // skip headers, footers
+					}
+					ret.add(new Topic(split[1].trim(), split[2].trim()));
+				}
+			} catch (IOException e) {
+				throw new RuntimeException("IO Error", e);
+			}
+			return ret;
+		}
+
+		List<Bookmark> bookmarks(String topic) {
+			List<Bookmark> ret = new ArrayList<>();
+			try {
+				final Process p = Runtime.getRuntime().exec("bookmark " + topic);
+				var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
+				String line;
+				while ((line = is.readLine()) != null) {
+					String[] split = line.split("\\|");
+					if (split.length != 2) {
+						continue;	 // skip headers, footers
+					}
+					ret.add(new Bookmark(split[0].trim(), split[1].trim()));
+				}
+			} catch (IOException e) {
+				throw new RuntimeException("IO Error", e);
+			}
+			return ret;
+		}
+	}
+
+}
