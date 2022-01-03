@@ -47,7 +47,7 @@ public class QdUi {
 	private QdUi() {
 		jf.setLayout(new BorderLayout());
 
-		Dao dao = new Dao();
+		Dao dao = new QDDao();
 
 		List topicList = new Vector();
 		List bookmarksList = new Vector();
@@ -94,8 +94,17 @@ public class QdUi {
 		jf.setVisible(vis);
 	}
 
-	private class Dao {
-		List<Topic> topics() {
+	interface Dao {
+		List<Topic> topics();
+		void addTopic(Topic nt);
+		void updateTopic(Topic et);
+		List<Bookmark> bookmarks(String topic);
+		void addBookmark(Bookmark nb);
+		void updateBookmark(Bookmark eb);
+	}
+
+	private class QDDao implements Dao {
+		public List<Topic> topics() {
 			List<Topic> ret = new ArrayList<>();
 			try {
 				final Process p = Runtime.getRuntime().exec("bookmark -t");
@@ -114,7 +123,7 @@ public class QdUi {
 			return ret;
 		}
 
-		List<Bookmark> bookmarks(String topic) {
+		public List<Bookmark> bookmarks(String topic) {
 			List<Bookmark> ret = new ArrayList<>();
 			try {
 				final Process p = Runtime.getRuntime().exec("bookmark " + topic);
@@ -132,6 +141,18 @@ public class QdUi {
 			}
 			return ret;
 		}
-	}
 
+		public void addTopic(Topic nt) {
+			throw new UnsupportedOperationException();
+		}
+		public void updateTopic(Topic et) {
+			throw new UnsupportedOperationException();
+		}
+		public void addBookmark(Bookmark nb) {
+			throw new UnsupportedOperationException();
+		}
+		public void updateBookmark(Bookmark eb) {
+			throw new UnsupportedOperationException();
+		}
+	}
 }
