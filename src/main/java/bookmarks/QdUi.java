@@ -1,15 +1,13 @@
 package bookmarks;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Desktop;
-import java.awt.Dimension;
-import java.awt.event.*;
-import java.io.*;
-import java.net.URI;
-import java.sql.*;
-import java.util.*;
 import javax.swing.*;
+import java.awt.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Vector;
 
 public class QdUi {
 
@@ -43,15 +41,15 @@ public class QdUi {
 
 	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
 
-	private JFrame jf = new JFrame("Bookmarks");
+	private final JFrame jf = new JFrame("Bookmarks");
 	private QdUi() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 		Dao dao = new QDDao();
 
-		List topicList = new Vector();
-		List bookmarksList = new Vector();
+		List<Topic> topicList = new Vector();
+		List<Bookmark> bookmarksList = new Vector();
 
 		JList<Topic> topics = new JList((Vector)topicList);
 		JList<Bookmark> bookmarks = new JList((Vector)bookmarksList);
@@ -70,7 +68,8 @@ public class QdUi {
 			bookmarks.updateUI();
 		});
 
-		bookmarksList.add("An interesting article or two will appear here");
+		bookmarksList.add(new Bookmark(
+				"An interesting article or two will appear here", null));
 		bookmarks.setBackground(Color.CYAN);
 		bookmarks.setPreferredSize(new Dimension(600, HEIGHT));
 		jf.add(BorderLayout.EAST, new JScrollPane(bookmarks));
@@ -113,7 +112,7 @@ public class QdUi {
 				String line;
 				while ((line = is.readLine()) != null) {
 					String[] split = line.split("\\|");
-					if (split.length != 3) {
+					if (split.length != 3 || split[2].trim().equals("description")) {
 						continue;	 // skip headers, footers
 					}
 					ret.add(new Topic(split[1].trim(), split[2].trim()));
@@ -132,7 +131,7 @@ public class QdUi {
 				String line;
 				while ((line = is.readLine()) != null) {
 					String[] split = line.split("\\|");
-					if (split.length != 2) {
+					if (split.length != 2 || split[0].trim().equals("text")) {
 						continue;	 // skip headers, footers
 					}
 					ret.add(new Bookmark(split[0].trim(), split[1].trim()));
