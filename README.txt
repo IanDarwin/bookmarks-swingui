@@ -4,16 +4,13 @@ Works by running a shell script that accesses the database
 using psql over ssh to the server. Slow, but it basically works.
 
 TODO:
-	Both lists need to scroll fully at all sizes.
+	Scrolling doesn't fully show - last few lines missing
 
-	Add a MenuBar with:
-		 an Edit menu to:
-			add new topics, new bookmarks
-			Find in current topic bookmarks
+	Menus:
+		Implement listeners
+		Need a "Find in current topic bookmarks" item - in popup or in JMenuBar
 
 	Resizing should work.
-
-	Eliminate headers that get into the lists
 
 	Right-click to edit topic names, bookmark descriptions
 
