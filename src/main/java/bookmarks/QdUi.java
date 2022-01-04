@@ -68,8 +68,23 @@ public class QdUi {
 			bookmarks.updateUI();
 		});
 
+		JPopupMenu topicsPopup = new JPopupMenu("Topics") {
+			@Override
+			public void show(Component invoker, int x, int y) {
+				int row = topics.locationToIndex(new Point(x, y));
+				if (row != -1) {
+					topics.setSelectedIndex(row);
+				}
+				super.show(invoker, x, y);
+			}
+		};
+		topicsPopup.add(new JMenuItem("Add"));
+		topicsPopup.add(new JMenuItem("Edit"));
+		topicsPopup.add(new JMenuItem("Remove"));
+		topics.setComponentPopupMenu(topicsPopup);
+
 		bookmarksList.add(new Bookmark(
-				"An interesting article or two will appear here", null));
+				"Select a topic to view bookmarked articles.", null));
 		bookmarks.setBackground(Color.CYAN);
 		bookmarks.setPreferredSize(new Dimension(600, HEIGHT));
 		jf.add(BorderLayout.EAST, new JScrollPane(bookmarks));
@@ -88,6 +103,22 @@ public class QdUi {
 				JOptionPane.showMessageDialog(jf, "Desktop doesn't support browse(); can't view " + urlStr);
 			}
 		});
+
+		JPopupMenu bookmarksPopup = new JPopupMenu("bookmarks") {
+			@Override
+			public void show(Component invoker, int x, int y) {
+				int row = bookmarks.locationToIndex(new Point(x, y));
+				if (row != -1) {
+					bookmarks.setSelectedIndex(row);
+				}
+				super.show(invoker, x, y);
+			}
+		};
+		bookmarksPopup.add(new JMenuItem("Add"));
+		bookmarksPopup.add(new JMenuItem("Edit"));
+		bookmarksPopup.add(new JMenuItem("Remove"));
+		bookmarks.setComponentPopupMenu(bookmarksPopup);
+
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
 	}
 	private void setVisible(boolean vis) {
