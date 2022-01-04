@@ -48,11 +48,11 @@ public class QdUi {
 
 		Dao dao = new QDDao();
 
-		List<Topic> topicList = new Vector();
-		List<Bookmark> bookmarksList = new Vector();
+		List<Topic> topicList = new Vector<>();
+		List<Bookmark> bookmarksList = new Vector<>();
 
-		JList<Topic> topics = new JList((Vector)topicList);
-		JList<Bookmark> bookmarks = new JList((Vector)bookmarksList);
+		JList<Topic> topics = new JList<>((Vector)topicList);
+		JList<Bookmark> bookmarks = new JList<>((Vector)bookmarksList);
 
 		topics.setBackground(Color.PINK);
 		topics.setPreferredSize(new Dimension(200, HEIGHT));
@@ -78,9 +78,15 @@ public class QdUi {
 				super.show(invoker, x, y);
 			}
 		};
-		topicsPopup.add(new JMenuItem("Add"));
-		topicsPopup.add(new JMenuItem("Edit"));
-		topicsPopup.add(new JMenuItem("Remove"));
+		JMenuItem addTopic = new JMenuItem("Add");
+		addTopic.addActionListener(e->System.out.println("Add Topic"));
+		topicsPopup.add(addTopic);
+		JMenuItem editTopic = new JMenuItem("Edit");
+		editTopic.addActionListener(e->System.out.println("Edit Topic"));
+		topicsPopup.add(editTopic);
+		JMenuItem removeTopic = new JMenuItem("Remove");
+		removeTopic.addActionListener(e->System.out.println("Remove Topic"));
+		topicsPopup.add(removeTopic);
 		topics.setComponentPopupMenu(topicsPopup);
 
 		bookmarksList.add(new Bookmark(
@@ -114,9 +120,15 @@ public class QdUi {
 				super.show(invoker, x, y);
 			}
 		};
-		bookmarksPopup.add(new JMenuItem("Add"));
-		bookmarksPopup.add(new JMenuItem("Edit"));
-		bookmarksPopup.add(new JMenuItem("Remove"));
+		JMenuItem addBookmark = new JMenuItem("Add");
+		addBookmark.addActionListener(e->System.out.println("Add Bookmark"));
+		bookmarksPopup.add(addBookmark);
+		JMenuItem editBookmark = new JMenuItem("Edit");
+		editBookmark.addActionListener(e->System.out.println("Edit Bookmark"));
+		bookmarksPopup.add(editBookmark);
+		JMenuItem removeBookmark = new JMenuItem("Remove");
+		removeBookmark.addActionListener(e->System.out.println("Remove Bookmark"));
+		bookmarksPopup.add(removeBookmark);
 		bookmarks.setComponentPopupMenu(bookmarksPopup);
 
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
@@ -129,12 +141,14 @@ public class QdUi {
 		List<Topic> topics();
 		void addTopic(Topic nt);
 		void updateTopic(Topic et);
+		void removeTopic(Topic rmt);
 		List<Bookmark> bookmarks(String topic);
 		void addBookmark(Bookmark nb);
 		void updateBookmark(Bookmark eb);
+		void removeBookmark(Bookmark rmb);
 	}
 
-	private class QDDao implements Dao {
+	private static class QDDao implements Dao {
 		public List<Topic> topics() {
 			List<Topic> ret = new ArrayList<>();
 			try {
@@ -152,6 +166,16 @@ public class QdUi {
 				throw new RuntimeException("IO Error", e);
 			}
 			return ret;
+		}
+
+		public void addTopic(Topic nt) {
+			throw new UnsupportedOperationException();
+		}
+		public void updateTopic(Topic et) {
+			throw new UnsupportedOperationException();
+		}
+		public void removeTopic(Topic rmt) {
+			throw new UnsupportedOperationException();
 		}
 
 		public List<Bookmark> bookmarks(String topic) {
@@ -173,16 +197,14 @@ public class QdUi {
 			return ret;
 		}
 
-		public void addTopic(Topic nt) {
-			throw new UnsupportedOperationException();
-		}
-		public void updateTopic(Topic et) {
-			throw new UnsupportedOperationException();
-		}
+
 		public void addBookmark(Bookmark nb) {
 			throw new UnsupportedOperationException();
 		}
 		public void updateBookmark(Bookmark eb) {
+			throw new UnsupportedOperationException();
+		}
+		public void removeBookmark(Bookmark eb) {
 			throw new UnsupportedOperationException();
 		}
 	}
