@@ -1,18 +1,23 @@
-A quick-and-dirty desktop Bookmarks viewer.
+= Bookmarks UI
 
-Works by running a shell script that accesses the database
+A desktop Bookmarks viewer.
+
+== Data Access
+
+This version of the DAO Works by running a shell script that accesses the database
 using psql over ssh to the server. Slow, but it basically works.
 
+The same DAO interface will be used with the REST API
+Will need to split into multiple files for this to work,
+thus, no longer single-runnable-file .java
+
 TODO:
-	Scrolling doesn't fully show - last few lines missing
+	UI:
+		Scrolling doesn't fully show - last few lines missing
+		Resizing should work.
 
 	Menus:
 		Implement listeners
-		Need a "Find in current topic bookmarks" item - in popup or in JMenuBar
 
-	Resizing should work.
+	Mouse over should show URL in bottom of window
 
-	Right-click to edit topic names, bookmark descriptions
-
-	Use DAO interface to use same UI with REST API
-		Split into multiple files for this to work.
