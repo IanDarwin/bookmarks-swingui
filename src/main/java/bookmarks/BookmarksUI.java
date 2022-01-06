@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
 
-public class QdUi {
+public class BookmarksUI {
 
 	static Desktop desktop = null;
 
@@ -22,7 +22,7 @@ public class QdUi {
             return;
         }
 
-		new QdUi().setVisible(true);
+		new BookmarksUI().setVisible(true);
 	}
 
 	record Topic(String shortName, String description) {
@@ -42,7 +42,7 @@ public class QdUi {
 	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
 
 	private final JFrame jf = new JFrame("Bookmarks");
-	private QdUi() {
+	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -50,6 +50,24 @@ public class QdUi {
 
 		List<Topic> topicList = new Vector<>();
 		List<Bookmark> bookmarksList = new Vector<>();
+
+		JMenuBar bar = new JMenuBar();
+		jf.setJMenuBar(bar);
+
+		JMenu fileMenu = new JMenu("File");
+		bar.add(fileMenu);
+		JMenuItem miExitApp = new JMenuItem("Exit");
+		fileMenu.add(miExitApp);
+		miExitApp.addActionListener(e -> System.exit(0));
+
+		JMenu editMenu = new JMenu("Edit...");
+		bar.add(editMenu);
+		JMenuItem miFindBookmark = new JMenuItem("Find Bookmark...");
+		editMenu.add(miFindBookmark);
+		JMenuItem miAddTopic = new JMenuItem("Add Topic...");
+		editMenu.add(miAddTopic);
+		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
+		editMenu.add(miAddBookmark);
 
 		JList<Topic> topics = new JList<>((Vector)topicList);
 		JList<Bookmark> bookmarks = new JList<>((Vector)bookmarksList);
@@ -78,10 +96,7 @@ public class QdUi {
 				super.show(invoker, x, y);
 			}
 		};
-		JMenuItem addTopic = new JMenuItem("Add");
-		addTopic.addActionListener(e->System.out.println("Add Topic"));
-		topicsPopup.add(addTopic);
-		JMenuItem editTopic = new JMenuItem("Edit");
+		JMenuItem editTopic = new JMenuItem("Edit...");
 		editTopic.addActionListener(e->System.out.println("Edit Topic"));
 		topicsPopup.add(editTopic);
 		JMenuItem removeTopic = new JMenuItem("Remove");
@@ -110,6 +125,9 @@ public class QdUi {
 			}
 		});
 
+		JTextField status = new JTextField("URL Here");
+		jf.add(BorderLayout.SOUTH, status);
+
 		JPopupMenu bookmarksPopup = new JPopupMenu("bookmarks") {
 			@Override
 			public void show(Component invoker, int x, int y) {
@@ -120,18 +138,20 @@ public class QdUi {
 				super.show(invoker, x, y);
 			}
 		};
-		JMenuItem addBookmark = new JMenuItem("Add");
-		addBookmark.addActionListener(e->System.out.println("Add Bookmark"));
-		bookmarksPopup.add(addBookmark);
-		JMenuItem editBookmark = new JMenuItem("Edit");
+		JMenuItem editBookmark = new JMenuItem("Edit...");
 		editBookmark.addActionListener(e->System.out.println("Edit Bookmark"));
 		bookmarksPopup.add(editBookmark);
 		JMenuItem removeBookmark = new JMenuItem("Remove");
 		removeBookmark.addActionListener(e->System.out.println("Remove Bookmark"));
 		bookmarksPopup.add(removeBookmark);
+		JMenuItem miCopyLinkURL = new JMenuItem("Copy Link URL");
+		bookmarksPopup.add(miCopyLinkURL);
+		JMenuItem copy_link_text = new JMenuItem("Copy Link Text");
+		bookmarksPopup.add(copy_link_text);
 		bookmarks.setComponentPopupMenu(bookmarksPopup);
 
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
+		jf.setLocation(50, 50);
 	}
 	private void setVisible(boolean vis) {
 		jf.setVisible(vis);
