@@ -25,14 +25,14 @@ public class BookmarksUI {
 		new BookmarksUI().setVisible(true);
 	}
 
-	record Topic(int id, String shortName, String description) {
+	record Topic(int id, String name, String description) {
 		@Override
 		public String toString() {
 			return description;
 		}
 	}
 
-	record Bookmark(int id, String title, String url) {
+	record Bookmark(int id, Topic topic, String title, String url) {
 		@Override
 		public String toString() {
 			return title;
@@ -73,6 +73,28 @@ public class BookmarksUI {
 		editMenu.add(miAddTopic);
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
+		miAddBookmark.addActionListener(e ->  {
+
+			JPanel myPanel = new JPanel();
+			JComboBox<Topic> jComboBox = new JComboBox<>((Vector<Topic>)topicList);
+			myPanel.add(jComboBox);
+			myPanel.add(Box.createHorizontalStrut(15)); // spacer
+			myPanel.add(new JLabel("URL:"));
+			JTextField urlTF = new JTextField(20);
+			myPanel.add(urlTF);
+			myPanel.add(Box.createHorizontalStrut(15)); // spacer
+			myPanel.add(new JLabel("Text:"));
+			JTextField textTF = new JTextField(20);
+			myPanel.add(textTF);
+
+			int result = JOptionPane.showConfirmDialog(jf,
+				myPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
+			if (result == JOptionPane.OK_OPTION) {
+				Bookmark bm = new Bookmark(0,
+					((Topic)jComboBox.getSelectedItem()), textTF.getText(), urlTF.getText());
+				dao.addBookmark(bm);
+			}
+		});
 		editMenu.addSeparator();
 		JMenuItem miPrefs = new JMenuItem("Preferences...");
 		editMenu.add(miPrefs);
@@ -100,7 +122,7 @@ public class BookmarksUI {
 				// Avoid doing the update twice
 				return;
 			bookmarksList.clear();
-			bookmarksList.addAll(dao.bookmarks(topics.getSelectedValue().shortName));
+			bookmarksList.addAll(dao.bookmarks(topics.getSelectedValue().name));
 			bookmarks.updateUI();
 		});
 
@@ -122,7 +144,7 @@ public class BookmarksUI {
 		topicsPopup.add(removeTopic);
 		topics.setComponentPopupMenu(topicsPopup);
 
-		bookmarksList.add(new Bookmark(0,
+		bookmarksList.add(new Bookmark(0, null,
 				"Select a topic to view bookmarked articles.", null));
 		bookmarks.setBackground(Color.CYAN);
 		bookmarks.setPreferredSize(new Dimension(600, HEIGHT));
@@ -230,17 +252,28 @@ public class BookmarksUI {
 					if (split.length != 3 || split[1].trim().equals("text")) {
 						continue;	 // skip headers, footers
 					}
-					ret.add(new Bookmark(Integer.parseInt(split[0].trim()), split[1].trim(), split[2].trim()));
+					ret.add(new Bookmark(Integer.parseInt(split[0].trim()), null, split[1].trim(), split[2].trim()));
 				}
+				is.close();
 			} catch (IOException e) {
 				throw new RuntimeException("IO Error", e);
 			}
 			return ret;
 		}
 
-
 		public void addBookmark(Bookmark nb) {
-			throw new UnsupportedOperationException();
+			try {
+				final Process p = new ProcessBuilder("bookmark", nb.topic.name, nb.url, nb.title).start();
+				//var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
+				//String line;
+				//while ((line = is.readLine()) != null) {
+					// System.out.println(line);
+				//}
+				//is.close();
+				p.waitFor();
+			} catch (Exception e) {
+				throw new RuntimeException("Processing Error", e);
+			}
 		}
 		public void updateBookmark(Bookmark eb) {
 			throw new UnsupportedOperationException();
