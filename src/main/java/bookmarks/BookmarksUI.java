@@ -235,10 +235,12 @@ public class BookmarksUI {
 			try {
 				final Process p = Runtime.getRuntime().exec("bookmark -t");
 				var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
+				is.readLine();	// header
+				is.readLine();	// line of ---+
 				String line;
 				while ((line = is.readLine()) != null) {
 					String[] split = line.split("\\|");
-					if (split.length != 3 || split[2].trim().equals("description")) {
+					if (split.length != 3) {
 						continue;	 // skip headers, footers
 					}
 					ret.add(new Topic(Integer.parseInt(split[0].trim()), split[1].trim(), split[2].trim()));
@@ -264,10 +266,12 @@ public class BookmarksUI {
 			try {
 				final Process p = Runtime.getRuntime().exec("bookmark " + topic);
 				var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
+				is.readLine();	// header
+				is.readLine();	// line of ---+
 				String line;
 				while ((line = is.readLine()) != null) {
 					String[] split = line.split("\\|");
-					if (split.length != 3 || split[1].trim().equals("text")) {
+					if (split.length != 3) {
 						continue;	 // skip headers, footers
 					}
 					ret.add(new Bookmark(Integer.parseInt(split[0].trim()), null, split[1].trim(), split[2].trim()));
