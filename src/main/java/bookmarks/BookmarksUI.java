@@ -81,25 +81,15 @@ public class BookmarksUI {
 		editMenu.add(miAddBookmark);
 		miAddBookmark.addActionListener(e ->  {
 
-			JPanel myPanel = new JPanel();
-			JComboBox<Topic> jComboBox = new JComboBox<>((Vector<Topic>)topicList);
-			myPanel.add(jComboBox);
-			myPanel.add(Box.createHorizontalStrut(15)); // spacer
-			myPanel.add(new JLabel("URL:"));
-			JTextField urlTF = new JTextField(20);
-			myPanel.add(urlTF);
-			myPanel.add(Box.createHorizontalStrut(15)); // spacer
-			myPanel.add(new JLabel("Text:"));
-			JTextField textTF = new JTextField(20);
-			myPanel.add(textTF);
+			BookmarkEditPanel myPanel = new BookmarkEditPanel(topicList);
 
 			int result = JOptionPane.showConfirmDialog(jf,
 				myPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic topic = ((Topic)jComboBox.getSelectedItem());
-			Bookmark bm = new Bookmark(0, topic, textTF.getText(), urlTF.getText());
+			Topic topic = ((Topic)myPanel.jComboBox.getSelectedItem());
+			Bookmark bm = new Bookmark(0, topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
 			dao.addBookmark(bm);
 			// XXX copied from below, should become a function
 			bookmarksList.clear();
@@ -209,6 +199,25 @@ public class BookmarksUI {
 
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
 		jf.setLocation(50, 50);
+	}
+
+	private class BookmarkEditPanel extends JPanel {
+		
+		JComboBox<Topic> jComboBox;
+		JTextField urlTF;
+		JTextField textTF;
+		BookmarkEditPanel(List<Topic> topicList) {
+			jComboBox = new JComboBox<>((Vector<Topic>)topicList);
+			add(jComboBox);
+			add(Box.createHorizontalStrut(15)); // spacer
+			add(new JLabel("URL:"));
+			urlTF = new JTextField(20);
+			add(urlTF);
+			add(Box.createHorizontalStrut(15)); // spacer
+			add(new JLabel("Text:"));
+			textTF = new JTextField(20);
+			add(textTF);
+		}
 	}
 
 	private void setVisible(boolean vis) {
