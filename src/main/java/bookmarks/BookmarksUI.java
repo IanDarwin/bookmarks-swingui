@@ -25,14 +25,14 @@ public class BookmarksUI {
 		new BookmarksUI().setVisible(true);
 	}
 
-	record Topic(String shortName, String description) {
+	record Topic(int id, String shortName, String description) {
 		@Override
 		public String toString() {
 			return description;
 		}
 	}
 
-	record Bookmark(String title, String url) {
+	record Bookmark(int id, String title, String url) {
 		@Override
 		public String toString() {
 			return title;
@@ -46,7 +46,7 @@ public class BookmarksUI {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-		Dao dao = new QDDao();
+		Dao dao = new ShellScriptDao();
 
 		List<Topic> topicList = new Vector<>();
 		List<Bookmark> bookmarksList = new Vector<>();
@@ -56,11 +56,16 @@ public class BookmarksUI {
 
 		JMenu fileMenu = new JMenu("File");
 		bar.add(fileMenu);
+		JMenuItem miImport = new JMenuItem("Import...");
+		fileMenu.add(miImport);
+		JMenuItem miExport = new JMenuItem("Export...");
+		fileMenu.add(miExport);
+		fileMenu.addSeparator();
 		JMenuItem miExitApp = new JMenuItem("Exit");
 		fileMenu.add(miExitApp);
 		miExitApp.addActionListener(e -> System.exit(0));
 
-		JMenu editMenu = new JMenu("Edit...");
+		JMenu editMenu = new JMenu("Edit");
 		bar.add(editMenu);
 		JMenuItem miFindBookmark = new JMenuItem("Find Bookmark...");
 		editMenu.add(miFindBookmark);
@@ -68,9 +73,22 @@ public class BookmarksUI {
 		editMenu.add(miAddTopic);
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
+		editMenu.addSeparator();
+		JMenuItem miPrefs = new JMenuItem("Preferences...");
+		editMenu.add(miPrefs);
 
-		JList<Topic> topics = new JList<>((Vector)topicList);
-		JList<Bookmark> bookmarks = new JList<>((Vector)bookmarksList);
+		JMenu helpMenu = new JMenu("Help");
+		bar.add(helpMenu);
+		JMenuItem miAbout = new JMenuItem("About...");
+		helpMenu.add(miAbout);
+		miAbout.addActionListener(e -> JOptionPane.showMessageDialog(jf,
+			"""
+			Skeleton of Bookmarks Application.
+			Most menus not implemented yet!
+		"""));
+
+		JList<Topic> topics = new JList<>((Vector<Topic>)topicList);
+		JList<Bookmark> bookmarks = new JList<>((Vector<Bookmark>)bookmarksList);
 
 		topics.setBackground(Color.PINK);
 		topics.setPreferredSize(new Dimension(200, HEIGHT));
@@ -104,7 +122,7 @@ public class BookmarksUI {
 		topicsPopup.add(removeTopic);
 		topics.setComponentPopupMenu(topicsPopup);
 
-		bookmarksList.add(new Bookmark(
+		bookmarksList.add(new Bookmark(0,
 				"Select a topic to view bookmarked articles.", null));
 		bookmarks.setBackground(Color.CYAN);
 		bookmarks.setPreferredSize(new Dimension(600, HEIGHT));
@@ -168,7 +186,10 @@ public class BookmarksUI {
 		void removeBookmark(Bookmark rmb);
 	}
 
-	private static class QDDao implements Dao {
+	/**
+	 * Initial kludgy fragile DAO that just runs existing shell scripts to get data.
+	 */
+	private static class ShellScriptDao implements Dao {
 		public List<Topic> topics() {
 			List<Topic> ret = new ArrayList<>();
 			try {
@@ -180,7 +201,7 @@ public class BookmarksUI {
 					if (split.length != 3 || split[2].trim().equals("description")) {
 						continue;	 // skip headers, footers
 					}
-					ret.add(new Topic(split[1].trim(), split[2].trim()));
+					ret.add(new Topic(Integer.parseInt(split[0].trim()), split[1].trim(), split[2].trim()));
 				}
 			} catch (IOException e) {
 				throw new RuntimeException("IO Error", e);
@@ -206,10 +227,10 @@ public class BookmarksUI {
 				String line;
 				while ((line = is.readLine()) != null) {
 					String[] split = line.split("\\|");
-					if (split.length != 2 || split[0].trim().equals("text")) {
+					if (split.length != 3 || split[1].trim().equals("text")) {
 						continue;	 // skip headers, footers
 					}
-					ret.add(new Bookmark(split[0].trim(), split[1].trim()));
+					ret.add(new Bookmark(Integer.parseInt(split[0].trim()), split[1].trim(), split[2].trim()));
 				}
 			} catch (IOException e) {
 				throw new RuntimeException("IO Error", e);
