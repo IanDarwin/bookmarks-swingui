@@ -48,9 +48,15 @@ public class BookmarksUI {
 
 		Dao dao = new ShellScriptDao();
 
+		// Model
 		List<Topic> topicList = new Vector<>();
 		List<Bookmark> bookmarksList = new Vector<>();
 
+		// View
+		JList<Topic> topics = new JList<>((Vector<Topic>)topicList);
+		JList<Bookmark> bookmarks = new JList<>((Vector<Bookmark>)bookmarksList);
+
+		// Controllers
 		JMenuBar bar = new JMenuBar();
 		jf.setJMenuBar(bar);
 
@@ -89,11 +95,24 @@ public class BookmarksUI {
 
 			int result = JOptionPane.showConfirmDialog(jf,
 				myPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
-			if (result == JOptionPane.OK_OPTION) {
-				Bookmark bm = new Bookmark(0,
-					((Topic)jComboBox.getSelectedItem()), textTF.getText(), urlTF.getText());
-				dao.addBookmark(bm);
+			if (result != JOptionPane.OK_OPTION) {
+				return;
 			}
+			Topic topic = ((Topic)jComboBox.getSelectedItem());
+			Bookmark bm = new Bookmark(0, topic, textTF.getText(), urlTF.getText());
+			dao.addBookmark(bm);
+			// XXX copied from below, should become a function
+			bookmarksList.clear();
+            bookmarksList.addAll(dao.bookmarks(topic.name()));
+			// Select the given topic
+			for (int i = 0; i < topicList.size(); i++) {
+				Topic t = topicList.get(i);
+				if (t.name().equals(topic.name)) {
+					topics.setSelectedIndex(i);
+					break;
+				}
+			}
+            bookmarks.updateUI();
 		});
 		editMenu.addSeparator();
 		JMenuItem miPrefs = new JMenuItem("Preferences...");
@@ -109,8 +128,6 @@ public class BookmarksUI {
 			Most menus not implemented yet!
 		"""));
 
-		JList<Topic> topics = new JList<>((Vector<Topic>)topicList);
-		JList<Bookmark> bookmarks = new JList<>((Vector<Bookmark>)bookmarksList);
 
 		topics.setBackground(Color.PINK);
 		topics.setPreferredSize(new Dimension(200, HEIGHT));
@@ -193,6 +210,7 @@ public class BookmarksUI {
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
 		jf.setLocation(50, 50);
 	}
+
 	private void setVisible(boolean vis) {
 		jf.setVisible(vis);
 	}
