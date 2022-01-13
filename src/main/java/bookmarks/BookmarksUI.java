@@ -2,6 +2,7 @@ package bookmarks;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.datatransfer.*;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -214,9 +215,21 @@ public class BookmarksUI {
 		removeBookmark.addActionListener(e->System.out.println("Remove Bookmark"));
 		bookmarksPopup.add(removeBookmark);
 		JMenuItem miCopyLinkURL = new JMenuItem("Copy Link URL");
+		miCopyLinkURL.addActionListener(e -> {
+			int ix = bookmarks.getSelectedIndex();
+			var bookmark = bookmarksList.get(ix);
+			var selection = new StringSelection(bookmark.url());
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
+		});
 		bookmarksPopup.add(miCopyLinkURL);
-		JMenuItem copy_link_text = new JMenuItem("Copy Link Text");
-		bookmarksPopup.add(copy_link_text);
+		JMenuItem miCopyLinkText = new JMenuItem("Copy Link Text");
+		miCopyLinkText.addActionListener(e -> {
+			int ix = bookmarks.getSelectedIndex();
+			var bookmark = bookmarksList.get(ix);
+			var selection = new StringSelection(bookmark.title());
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
+		});
+		bookmarksPopup.add(miCopyLinkText);
 		bookmarks.setComponentPopupMenu(bookmarksPopup);
 
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
