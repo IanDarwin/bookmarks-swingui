@@ -17,7 +17,7 @@ TODO:
 		Resizing should work.
 
 	Menus:
-		Implement listeners
+		Implement remaining listeners
 
 	Mouse over should show URL in bottom of window
 
