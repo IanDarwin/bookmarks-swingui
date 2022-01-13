@@ -13,6 +13,8 @@ thus, no longer single-runnable-file .java
 
 TODO:
 	UI:
+		Don't open bookmark URL when right clicking (via isPopupTrigger()??)
+		Add a listener(?) to show URL in bottom status bar.
 		Scrolling doesn't fully show - last few lines missing
 		Resizing should work.
 
