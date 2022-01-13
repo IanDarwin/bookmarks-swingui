@@ -5,6 +5,7 @@ import java.awt.*;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
@@ -37,20 +38,25 @@ public class BookmarksUI {
 		public String toString() {
 			return title;
 		}
+		/** Reconstruct a Bookmark, preserving its ID property */
+		public Bookmark with(Topic topic, String title, String url) {
+			return new Bookmark(id, topic, title, url);
+		}
 	}
 
 	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
 
 	private final JFrame jf = new JFrame("Bookmarks");
+
+	// Model
+	List<Topic> topicList = new Vector<>();
+	List<Bookmark> bookmarksList = new Vector<>();
+
 	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 		Dao dao = new ShellScriptDao();
-
-		// Model
-		List<Topic> topicList = new Vector<>();
-		List<Bookmark> bookmarksList = new Vector<>();
 
 		// View
 		JList<Topic> topics = new JList<>((Vector<Topic>)topicList);
@@ -175,7 +181,7 @@ public class BookmarksUI {
 		JTextField status = new JTextField("URL Here");
 		jf.add(BorderLayout.SOUTH, status);
 
-		JPopupMenu bookmarksPopup = new JPopupMenu("bookmarks") {
+		JPopupMenu bookmarksPopup = new JPopupMenu("Bookmarks") {
 			@Override
 			public void show(Component invoker, int x, int y) {
 				int row = bookmarks.locationToIndex(new Point(x, y));
@@ -186,7 +192,23 @@ public class BookmarksUI {
 			}
 		};
 		JMenuItem editBookmark = new JMenuItem("Edit...");
-		editBookmark.addActionListener(e->System.out.println("Edit Bookmark"));
+		editBookmark.addActionListener(e->{
+			var myPanel = new BookmarkEditPanel(topicList);
+			int ix = bookmarks.getSelectedIndex();
+			var bookmark = bookmarksList.get(ix);
+			myPanel.jComboBox.setSelectedItem(bookmark.topic());
+			myPanel.textTF.setText(bookmark.title());
+			myPanel.urlTF.setText(bookmark.url());
+
+			int result = JOptionPane.showConfirmDialog(jf,
+				myPanel, "Edit Bookmark", JOptionPane.OK_CANCEL_OPTION);
+			if (result != JOptionPane.OK_OPTION) {
+				return;
+			}
+			Topic topic = ((Topic)myPanel.jComboBox.getSelectedItem());
+			Bookmark bm = bookmark.with(topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
+			dao.updateBookmark(bm);
+		});
 		bookmarksPopup.add(editBookmark);
 		JMenuItem removeBookmark = new JMenuItem("Remove");
 		removeBookmark.addActionListener(e->System.out.println("Remove Bookmark"));
@@ -224,6 +246,13 @@ public class BookmarksUI {
 		jf.setVisible(vis);
 	}
 
+	Topic topicNameToTopic(String topicName) {
+		for (Topic t : topicList)
+			if (t.name().equals(topicName))
+				return t;
+		throw new IllegalStateException("topicNameToTopic: no match for " + topicName);
+	}
+
 	interface Dao {
 		List<Topic> topics();
 		void addTopic(Topic nt);
@@ -236,9 +265,9 @@ public class BookmarksUI {
 	}
 
 	/**
-	 * Initial kludgy fragile DAO that just runs existing shell scripts to get data.
+	 * Initial kludgy fragile DAO that mostly just runs existing shell scripts to get data.
 	 */
-	private static class ShellScriptDao implements Dao {
+	private class ShellScriptDao implements Dao {
 		public List<Topic> topics() {
 			List<Topic> ret = new ArrayList<>();
 			try {
@@ -270,10 +299,11 @@ public class BookmarksUI {
 			throw new UnsupportedOperationException();
 		}
 
-		public List<Bookmark> bookmarks(String topic) {
+		public List<Bookmark> bookmarks(String topicName) {
+			var topic = topicNameToTopic(topicName);
 			List<Bookmark> ret = new ArrayList<>();
 			try {
-				final Process p = Runtime.getRuntime().exec("bookmark " + topic);
+				final Process p = Runtime.getRuntime().exec("bookmark " + topicName);
 				var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
 				is.readLine();	// header
 				is.readLine();	// line of ---+
@@ -283,7 +313,8 @@ public class BookmarksUI {
 					if (split.length != 3) {
 						continue;	 // skip headers, footers
 					}
-					ret.add(new Bookmark(Integer.parseInt(split[0].trim()), null, split[1].trim(), split[2].trim()));
+					ret.add(new Bookmark(Integer.parseInt(split[0].trim()),
+						topic, split[1].trim(), split[2].trim()));
 				}
 				is.close();
 			} catch (IOException e) {
@@ -293,21 +324,37 @@ public class BookmarksUI {
 		}
 
 		public void addBookmark(Bookmark nb) {
+			if (!sanitary(nb.title()) || !sanitary(nb.url()))
+				throw new IllegalArgumentException("Unsanitary database input");
 			try {
 				final Process p = new ProcessBuilder("bookmark", nb.topic.name, nb.url, nb.title).start();
-				//var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
-				//String line;
-				//while ((line = is.readLine()) != null) {
-					// System.out.println(line);
-				//}
-				//is.close();
 				p.waitFor();
 			} catch (Exception e) {
-				throw new RuntimeException("Processing Error", e);
+				throw new RuntimeException("Add bookmark Error", e);
 			}
 		}
-		public void updateBookmark(Bookmark eb) {
-			throw new UnsupportedOperationException();
+
+		private boolean sanitary(String s) {
+			return
+				s.indexOf(";") < 0 &&
+				s.indexOf("'") < 0;
+		}
+
+		public void updateBookmark(Bookmark revised) {
+			if (!sanitary(revised.title()) || !sanitary(revised.url()))
+				throw new IllegalArgumentException("Unsanitary database input");
+			try {
+				final Process p = new ProcessBuilder("bookmark", "-u", 
+					revised.topic.name, revised.url(), revised.title(), Integer.toString(revised.id()))
+					.start();
+				p.waitFor();
+				var ret = p.exitValue();
+				if (ret != 0) {
+					throw new RuntimeException("update command exit status " + p.exitValue());
+				}
+			} catch (InterruptedException | IOException e) {
+				throw new RuntimeException("Update Error", e);
+			}
 		}
 		public void removeBookmark(Bookmark eb) {
 			throw new UnsupportedOperationException();
