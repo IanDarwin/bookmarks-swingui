@@ -71,8 +71,10 @@ public class BookmarksUI {
 		JMenu fileMenu = new JMenu("File");
 		bar.add(fileMenu);
 		JMenuItem miImport = new JMenuItem("Import...");
+		miImport.setEnabled(false);
 		fileMenu.add(miImport);
 		JMenuItem miExport = new JMenuItem("Export...");
+		miExport.setEnabled(false);
 		fileMenu.add(miExport);
 		fileMenu.addSeparator();
 		JMenuItem miExitApp = new JMenuItem("Exit");
@@ -82,8 +84,10 @@ public class BookmarksUI {
 		JMenu editMenu = new JMenu("Edit");
 		bar.add(editMenu);
 		JMenuItem miFindBookmark = new JMenuItem("Find Bookmark...");
+		miFindBookmark.setEnabled(false);
 		editMenu.add(miFindBookmark);
 		JMenuItem miAddTopic = new JMenuItem("Add Topic...");
+		miAddTopic.setEnabled(false);
 		editMenu.add(miAddTopic);
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
@@ -114,6 +118,7 @@ public class BookmarksUI {
 		});
 		editMenu.addSeparator();
 		JMenuItem miPrefs = new JMenuItem("Preferences...");
+		miPrefs.setEnabled(false);
 		editMenu.add(miPrefs);
 
 		JMenu helpMenu = new JMenu("Help");
@@ -123,7 +128,7 @@ public class BookmarksUI {
 		miAbout.addActionListener(e -> JOptionPane.showMessageDialog(jf,
 			"""
 			Bookmarks Application v0.0.1.
-			Many menus not implemented yet!
+			Several menu actions not implemented yet!
 		"""));
 
 
