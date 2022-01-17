@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Vector;
 
@@ -121,8 +122,8 @@ public class BookmarksUI {
 		helpMenu.add(miAbout);
 		miAbout.addActionListener(e -> JOptionPane.showMessageDialog(jf,
 			"""
-			Skeleton of Bookmarks Application.
-			Most menus not implemented yet!
+			Bookmarks Application v0.0.1.
+			Many menus not implemented yet!
 		"""));
 
 
@@ -211,8 +212,16 @@ public class BookmarksUI {
 			dao.updateBookmark(bm);
 		});
 		bookmarksPopup.add(editBookmark);
+
 		JMenuItem removeBookmark = new JMenuItem("Remove");
-		removeBookmark.addActionListener(e->System.out.println("Remove Bookmark"));
+		removeBookmark.addActionListener(e->{
+			int ix = bookmarks.getSelectedIndex();
+			var bookmark = bookmarksList.get(ix);
+			dao.removeBookmark(bookmark);
+			bookmarksList.clear();
+            bookmarksList.addAll(dao.bookmarks(bookmark.topic.name()));
+			bookmarks.updateUI();
+		});
 		bookmarksPopup.add(removeBookmark);
 		JMenuItem miCopyLinkURL = new JMenuItem("Copy Link URL");
 		miCopyLinkURL.addActionListener(e -> {
@@ -369,8 +378,20 @@ public class BookmarksUI {
 				throw new RuntimeException("Update Error", e);
 			}
 		}
+
+		/** This method impl is q&d since bookmark script doesn't handle yet */
 		public void removeBookmark(Bookmark eb) {
-			throw new UnsupportedOperationException();
+			var psqlCmd = String.format("psql -d bookmarks -c 'delete from bookmark where id = %d;'", eb.id());
+			try {
+				final Process p = new ProcessBuilder("ssh", "dbhost", psqlCmd).start();
+				p.waitFor();
+				var ret = p.exitValue();
+				if (ret != 0) {
+					throw new RuntimeException("update command exit status " + p.exitValue());
+				}
+			} catch (Exception e) {
+				throw new RuntimeException("Remove failed", e);
+			}
 		}
 	}
 }
