@@ -3,10 +3,7 @@ package bookmarks;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintStream;
+import java.io.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -73,8 +70,26 @@ public class BookmarksUI {
 		JMenuItem miImport = new JMenuItem("Import...");
 		miImport.setEnabled(false);
 		fileMenu.add(miImport);
-		JMenuItem miExport = new JMenuItem("Export...");
-		miExport.setEnabled(false);
+		JMenuItem miExport = new JMenuItem("Export HTML...");
+		miExport.addActionListener(e -> {
+			try {
+				var chooser = new JFileChooser();
+				chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+				int returnVal = chooser.showOpenDialog(jf);
+				if (returnVal == JFileChooser.APPROVE_OPTION) {
+					File file = chooser.getSelectedFile();
+					System.out.println("You chose a " +
+							(file.isFile() ? "file" : "directory") +
+							" named: " + file.getPath());
+					new HtmlExporter().exportAll(dao, new FileWriter(file));
+				} else {
+					System.out.println("You did not choose a filesystem object.");
+				}
+			} catch (IOException ex) {
+				JOptionPane.showMessageDialog(jf, "Export failed: " + e,
+						"Export failed", JOptionPane.ERROR_MESSAGE);
+			}
+		});
 		fileMenu.add(miExport);
 		fileMenu.addSeparator();
 		JMenuItem miExitApp = new JMenuItem("Exit");
@@ -396,6 +411,35 @@ public class BookmarksUI {
 				}
 			} catch (Exception e) {
 				throw new RuntimeException("Remove failed", e);
+			}
+		}
+	}
+
+	interface Exporter {
+		void exportAll(Dao dao, Writer out);
+	}
+	class HtmlExporter implements Exporter {
+
+		@Override
+		public void exportAll(Dao dao, Writer out) {
+			var pout = new PrintWriter(out);
+			var topics = dao.topics();
+			pout.println("""
+					<!DOCTYPE NETSCAPE-Bookmark-file-1>
+					<html>
+					<head>
+						<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+						<title>Bookmarks</title>
+					</head>
+					<body>
+					""");
+			for (Topic t : topics) {
+				System.out.println(t.description());
+				pout.printf("<h1>%s</ht>\n", t.description());
+				var bml = dao.bookmarks(t.name());
+				for (Bookmark bm : bml) {
+					pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url, bm.title);
+				}
 			}
 		}
 	}
