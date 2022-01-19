@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Vector;
 
+
 public class BookmarksUI {
 
 	static Desktop desktop = null;
@@ -23,24 +24,6 @@ public class BookmarksUI {
         }
 
 		new BookmarksUI().setVisible(true);
-	}
-
-	record Topic(int id, String name, String description) {
-		@Override
-		public String toString() {
-			return description;
-		}
-	}
-
-	record Bookmark(int id, Topic topic, String title, String url) {
-		@Override
-		public String toString() {
-			return title;
-		}
-		/** Reconstruct a Bookmark, preserving its ID property */
-		public Bookmark with(Topic topic, String title, String url) {
-			return new Bookmark(id, topic, title, url);
-		}
 	}
 
 	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
@@ -67,8 +50,24 @@ public class BookmarksUI {
 
 		JMenu fileMenu = new JMenu("File");
 		bar.add(fileMenu);
-		JMenuItem miImport = new JMenuItem("Import...");
-		miImport.setEnabled(false);
+		JMenuItem miImport = new JMenuItem("Import HTML...");
+		miImport.addActionListener(e -> {
+			try {
+				var chooser = new JFileChooser();
+				chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+				int returnVal = chooser.showOpenDialog(jf);
+				if (returnVal == JFileChooser.APPROVE_OPTION) {
+					File file = chooser.getSelectedFile();
+					System.out.println("You chose " + file.getPath());
+					new HtmlImporter().importAll(dao, new FileInputStream(file));
+				} else {
+					System.out.println("You did not choose a file to import.");
+				}
+			} catch (Exception ex) {
+				JOptionPane.showMessageDialog(jf, "Import failed: " + e,
+						"Import failed", JOptionPane.ERROR_MESSAGE);
+			}
+		});
 		fileMenu.add(miImport);
 		JMenuItem miExport = new JMenuItem("Export HTML...");
 		miExport.addActionListener(e -> {
@@ -85,7 +84,7 @@ public class BookmarksUI {
 				} else {
 					System.out.println("You did not choose a filesystem object.");
 				}
-			} catch (IOException ex) {
+			} catch (Exception ex) {
 				JOptionPane.showMessageDialog(jf, "Export failed: " + e,
 						"Export failed", JOptionPane.ERROR_MESSAGE);
 			}
@@ -124,7 +123,7 @@ public class BookmarksUI {
 			// Select the given topic
 			for (int i = 0; i < topicList.size(); i++) {
 				Topic t = topicList.get(i);
-				if (t.name().equals(topic.name)) {
+				if (t.name().equals(topic.name())) {
 					topics.setSelectedIndex(i);
 					break;
 				}
@@ -157,7 +156,7 @@ public class BookmarksUI {
 				// Avoid doing the update twice
 				return;
 			bookmarksList.clear();
-			bookmarksList.addAll(dao.bookmarks(topics.getSelectedValue().name));
+			bookmarksList.addAll(dao.bookmarks(topics.getSelectedValue().name()));
 			bookmarks.updateUI();
 		});
 
@@ -188,7 +187,7 @@ public class BookmarksUI {
 			if (evt.getValueIsAdjusting())
 				// Avoid doing the update twice
 				return;
-			var urlStr = bookmarks.getSelectedValue().url;
+			var urlStr = bookmarks.getSelectedValue().url();
 			if (desktop.isSupported(Desktop.Action.BROWSE)) {
 				try {
 					desktop.browse(new java.net.URI(urlStr));
@@ -239,7 +238,7 @@ public class BookmarksUI {
 			var bookmark = bookmarksList.get(ix);
 			dao.removeBookmark(bookmark);
 			bookmarksList.clear();
-            bookmarksList.addAll(dao.bookmarks(bookmark.topic.name()));
+            bookmarksList.addAll(dao.bookmarks(bookmark.topic().name()));
 			bookmarks.updateUI();
 		});
 		bookmarksPopup.add(removeBookmark);
@@ -293,17 +292,6 @@ public class BookmarksUI {
 			if (t.name().equals(topicName))
 				return t;
 		throw new IllegalStateException("topicNameToTopic: no match for " + topicName);
-	}
-
-	interface Dao {
-		List<Topic> topics();
-		void addTopic(Topic nt);
-		void updateTopic(Topic et);
-		void removeTopic(Topic rmt);
-		List<Bookmark> bookmarks(String topic);
-		void addBookmark(Bookmark nb);
-		void updateBookmark(Bookmark eb);
-		void removeBookmark(Bookmark rmb);
 	}
 
 	/**
@@ -369,7 +357,9 @@ public class BookmarksUI {
 			if (!sanitary(nb.title()) || !sanitary(nb.url()))
 				throw new IllegalArgumentException("Unsanitary database input");
 			try {
-				final Process p = new ProcessBuilder("bookmark", nb.topic.name, nb.url, nb.title).start();
+				final Process p = new ProcessBuilder(
+					"bookmark", nb.topic().name(), nb.url(), nb.title())
+					.start();
 				p.waitFor();
 			} catch (Exception e) {
 				throw new RuntimeException("Add bookmark Error", e);
@@ -387,7 +377,7 @@ public class BookmarksUI {
 				throw new IllegalArgumentException("Unsanitary database input");
 			try {
 				final Process p = new ProcessBuilder("bookmark", "-u", 
-					revised.topic.name, revised.url(), revised.title(), Integer.toString(revised.id()))
+					revised.topic().name(), revised.url(), revised.title(), Integer.toString(revised.id()))
 					.start();
 				p.waitFor();
 				var ret = p.exitValue();
@@ -411,35 +401,6 @@ public class BookmarksUI {
 				}
 			} catch (Exception e) {
 				throw new RuntimeException("Remove failed", e);
-			}
-		}
-	}
-
-	interface Exporter {
-		void exportAll(Dao dao, Writer out);
-	}
-	class HtmlExporter implements Exporter {
-
-		@Override
-		public void exportAll(Dao dao, Writer out) {
-			var pout = new PrintWriter(out);
-			var topics = dao.topics();
-			pout.println("""
-					<!DOCTYPE NETSCAPE-Bookmark-file-1>
-					<html>
-					<head>
-						<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-						<title>Bookmarks</title>
-					</head>
-					<body>
-					""");
-			for (Topic t : topics) {
-				System.out.println(t.description());
-				pout.printf("<h1>%s</ht>\n", t.description());
-				var bml = dao.bookmarks(t.name());
-				for (Bookmark bm : bml) {
-					pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url, bm.title);
-				}
 			}
 		}
 	}

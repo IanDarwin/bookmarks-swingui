@@ -1,0 +1,12 @@
+package bookmarks;
+
+public record Bookmark(int id, Topic topic, String title, String url) {
+	@Override
+	public String toString() {
+		return title;
+	}
+	/** Reconstruct a Bookmark, preserving its ID property */
+	public Bookmark with(Topic topic, String title, String url) {
+		return new Bookmark(id, topic, title, url);
+	}
+}
