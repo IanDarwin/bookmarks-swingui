@@ -14,19 +14,29 @@ public class HtmlImporter implements Importer {
 	public void importAll(Dao dao, InputStream in) {
 		// Can't use XML DOM API because the typical bookmarks export
 		// doesn't even vaguely resemble well-formed XML. Use JSoup.
+		// We only care about the H3 elements and the A elements, both of
+		// which have (and only(?) these have ADD_DATE in both
+		// FireFox and Chrome export files.
 		try {
 			Document doc = Jsoup.parse(in, "UTF-8", "file:///null");
 			var dtd = doc.documentType();
 			System.out.println(dtd);
 			System.out.println("TITLE: " + doc.title());
-			Element dt = doc.body().getElementsByTag("dt").first(); // inane wrapper
-			Elements topicsList= dt.select("h3");
-			for (Element topic : topicsList) {
-				System.out.println("TOPIC: " + topic);
-				Elements bookmarksList = topic.select("a");
-				for (Element bookmark : bookmarksList) {
-					System.out.printf("%s --> %s", 
-						bookmark.attr("title"), bookmark.absUrl("href"));
+			Elements tagsList = doc.getElementsByAttribute("add_date");
+			for (Element tag : tagsList) {
+				// System.out.println("FOUND: " + tag);
+				switch(tag.tagName()) {
+					case "h3":
+						var text = tag.text();
+						if (text.startsWith("place:"))
+							break;
+						System.out.println("Topic " + text);
+						break;
+					case "a":
+						System.out.println("Anchor " + tag.text());
+						break;
+					default:
+						// empty
 				}
 			}
 		} catch (Exception e) {

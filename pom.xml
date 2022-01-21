@@ -2,14 +2,14 @@
 	<modelVersion>4.0.0</modelVersion>
 
 	<groupId>com.darwinsys</groupId>
-	<artifactId>bookmarks-qdui</artifactId>
+	<artifactId>bookmarks-swingui</artifactId>
 	<version>1.0.0-SNAPSHOT</version>
 	<packaging>jar</packaging>
 	<inceptionYear>2022</inceptionYear>
 
-	<name>bookmarks-qdui</name>
+	<name>bookmarks-swingui</name>
 	<description>
-		Quick and Dirty UI for the bookmarks db;
+		Local Swing UI for the bookmarks db;
 		access is via shell scripts that run psql over ssh.
 	</description>
 	<url>http://darwinsys.com/</url>
@@ -36,6 +36,7 @@
 		<maven.compiler.testSource>${javase.version}</maven.compiler.testSource>
 		<maven.compiler.testTarget>${javase.version}</maven.compiler.testTarget>
 		<maven.javadoc.failOnError>false</maven.javadoc.failOnError>
+		<junit5.version>5.8.1</junit5.version>
 	</properties>
 
 	<dependencies>
@@ -44,10 +45,25 @@
 			<artifactId>jsoup</artifactId>
 			<version>1.14.3</version>
 		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter-api</artifactId>
+			<version>${junit5.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter-engine</artifactId>
+			<version>${junit5.version}</version>
+			<scope>test</scope>
+		</dependency>
+
 	</dependencies>
 
 	<build>
 		<plugins>
+			<!-- Allow 'mvn exec:java' to run the program -->
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>exec-maven-plugin</artifactId>
@@ -55,6 +71,20 @@
 				<configuration>
 					<mainClass>bookmarks.BookmarksUI</mainClass>
 				</configuration>
+			</plugin>
+
+			<!-- Ensure that JUnit5 test runner is used -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.0.0-M5</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.apache.maven.surefire</groupId>
+						<artifactId>surefire-junit-platform</artifactId>
+						<version>3.0.0-M5</version>
+					</dependency>
+				</dependencies>
 			</plugin>
 		</plugins>
 	</build>

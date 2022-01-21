@@ -172,8 +172,12 @@ public class BookmarksUI {
 		JMenuItem editTopic = new JMenuItem("Edit...");
 		editTopic.addActionListener(e->System.out.println("Edit Topic"));
 		topicsPopup.add(editTopic);
-		JMenuItem removeTopic = new JMenuItem("Remove");
-		removeTopic.addActionListener(e->System.out.println("Remove Topic"));
+		JMenuItem removeTopic = new JMenuItem("Remove Topic");
+		removeTopic.addActionListener(e->{
+			int ix = topics.getSelectedIndex();
+			var topic = topicList.get(ix);
+			dao.removeTopic(topic);
+		});
 		topicsPopup.add(removeTopic);
 		topics.setComponentPopupMenu(topicsPopup);
 
@@ -198,19 +202,10 @@ public class BookmarksUI {
 			}
 		});
 
-		JTextField status = new JTextField("URL Here");
+		JTextField status = new JTextField("URL Here someday");
 		jf.add(BorderLayout.SOUTH, status);
 
-		JPopupMenu bookmarksPopup = new JPopupMenu("Bookmarks") {
-			@Override
-			public void show(Component invoker, int x, int y) {
-				int row = bookmarks.locationToIndex(new Point(x, y));
-				if (row != -1) {
-					bookmarks.setSelectedIndex(row);
-				}
-				super.show(invoker, x, y);
-			}
-		};
+		JPopupMenu bookmarksPopup = new JPopupMenu("Bookmarks");
 		JMenuItem editBookmark = new JMenuItem("Edit...");
 		editBookmark.addActionListener(e->{
 			var myPanel = new BookmarkEditPanel(topicList);
@@ -231,7 +226,7 @@ public class BookmarksUI {
 		});
 		bookmarksPopup.add(editBookmark);
 
-		JMenuItem removeBookmark = new JMenuItem("Remove");
+		JMenuItem removeBookmark = new JMenuItem("Remove Bookmark");
 		removeBookmark.addActionListener(e->{
 			int ix = bookmarks.getSelectedIndex();
 			var bookmark = bookmarksList.get(ix);

@@ -44,13 +44,20 @@ public class ShellScriptDao implements Dao {
 	}
 
 	public void addTopic(Topic nt) {
-		throw new UnsupportedOperationException();
+		if (!sanitary(nt.name()) || !sanitary(nt.description()))
+			throw new IllegalArgumentException("Unsanitary database input");
+		var psqlCmd = String.format("psql -d bookmarks -c 'insert into topic(name,description);'",
+				nt.name(), nt.description());
+		processSql(psqlCmd, "add topic");
 	}
+
 	public void updateTopic(Topic et) {
 		throw new UnsupportedOperationException();
 	}
+
 	public void removeTopic(Topic rmt) {
-		throw new UnsupportedOperationException();
+		var psqlCmd = String.format("psql -d bookmarks -c 'delete from topic where id = %d;'", rmt.id());
+		processSql(psqlCmd, "remove topic");
 	}
 
 	public List<Bookmark> bookmarks(String topicName) {
@@ -116,15 +123,19 @@ public class ShellScriptDao implements Dao {
 	/** This method impl is q&d since bookmark script doesn't handle yet */
 	public void removeBookmark(Bookmark eb) {
 		var psqlCmd = String.format("psql -d bookmarks -c 'delete from bookmark where id = %d;'", eb.id());
+		processSql(psqlCmd, "remove bookmark");
+	}
+
+	void processSql(String psqlCmd, String cmdName) {
 		try {
 			final Process p = new ProcessBuilder("ssh", "dbhost", psqlCmd).start();
 			p.waitFor();
 			var ret = p.exitValue();
 			if (ret != 0) {
-				throw new RuntimeException("update command exit status " + p.exitValue());
+				throw new RuntimeException(cmdName + " command exit status " + p.exitValue());
 			}
-		} catch (Exception e) {
-			throw new RuntimeException("Remove failed", e);
+		} catch (IOException|InterruptedException e) {
+			throw new RuntimeException(cmdName + " failed", e);
 		}
 	}
 }
