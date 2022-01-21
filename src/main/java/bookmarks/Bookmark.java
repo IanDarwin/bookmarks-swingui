@@ -1,5 +1,9 @@
 package bookmarks;
 
+/**
+ * One Bookmark in the bookmarks data
+ * toString() override needed for use in JList
+ */
 public record Bookmark(int id, Topic topic, String title, String url) {
 	@Override
 	public String toString() {
