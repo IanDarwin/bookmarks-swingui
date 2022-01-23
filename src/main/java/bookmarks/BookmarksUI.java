@@ -4,8 +4,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
 import java.io.*;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Vector;
 
@@ -170,7 +168,21 @@ public class BookmarksUI {
 			}
 		};
 		JMenuItem editTopic = new JMenuItem("Edit...");
-		editTopic.addActionListener(e->System.out.println("Edit Topic"));
+		editTopic.addActionListener(e -> {
+			var myPanel = new TopicsEditPanel(topicList);
+			int ix = topics.getSelectedIndex();
+			var topic = topicList.get(ix);
+			myPanel.keyTF.setText(topic.name());
+			myPanel.textTF.setText(topic.description());
+
+			int result = JOptionPane.showConfirmDialog(jf,
+					myPanel, "Edit Topic", JOptionPane.OK_CANCEL_OPTION);
+			if (result != JOptionPane.OK_OPTION) {
+				return;
+			}
+			Topic newTopic = topic.with(myPanel.keyTF.getText(), myPanel.textTF.getText());
+			dao.updateTopic(newTopic);
+		});
 		topicsPopup.add(editTopic);
 		JMenuItem removeTopic = new JMenuItem("Remove Topic");
 		removeTopic.addActionListener(e->{
@@ -229,6 +241,10 @@ public class BookmarksUI {
 		JMenuItem removeBookmark = new JMenuItem("Remove Bookmark");
 		removeBookmark.addActionListener(e->{
 			int ix = bookmarks.getSelectedIndex();
+			if (ix == -1 || bookmarksList.isEmpty()) {
+				// Worth a JOptionPane? Probably not
+				return;
+			}
 			var bookmark = bookmarksList.get(ix);
 			dao.removeBookmark(bookmark);
 			bookmarksList.clear();
@@ -258,8 +274,23 @@ public class BookmarksUI {
 		jf.setLocation(50, 50);
 	}
 
-	private class BookmarkEditPanel extends JPanel {
+	private class TopicsEditPanel extends JPanel {
 		
+		JTextField keyTF;
+		JTextField textTF;
+		TopicsEditPanel(List<Topic> topicList) {
+			add(new JLabel("Key:"));
+			keyTF = new JTextField(20);
+			add(keyTF);
+			add(Box.createHorizontalStrut(15)); // spacer
+			add(new JLabel("Text:"));
+			textTF = new JTextField(20);
+			add(textTF);
+		}
+	}
+
+	private class BookmarkEditPanel extends JPanel {
+
 		JComboBox<Topic> jComboBox;
 		JTextField urlTF;
 		JTextField textTF;

@@ -51,8 +51,15 @@ public class ShellScriptDao implements Dao {
 		processSql(psqlCmd, "add topic");
 	}
 
-	public void updateTopic(Topic et) {
-		throw new UnsupportedOperationException();
+	public void updateTopic(Topic revised) {
+		if (!sanitary(revised.name()) || !sanitary(revised.description()))
+			throw new IllegalArgumentException("Unsanitary database input");
+
+		var psqlCmd = String.format(
+				"psql -d bookmarks -c \"update topic set name='%s', description='%s' where id = %d;\"",
+				revised.name(), revised.description(), revised.id());
+		// System.out.println("Update: " + psqlCmd);
+		processSql(psqlCmd, "update topic");
 	}
 
 	public void removeTopic(Topic rmt) {

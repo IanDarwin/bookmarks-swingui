@@ -8,4 +8,8 @@ public record Topic(int id, String name, String description) {
 	public String toString() {
 		return description;
 	}
+
+	public Topic with(String key, String description) {
+		return new Topic(this.id(), key, description);
+	}
 }
