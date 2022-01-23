@@ -73,6 +73,32 @@
 				</configuration>
 			</plugin>
 
+
+			<!-- Uber-jar: use 'mvn package assembly:single' to get 
+			 *** the runnable jar created in 'target'
+			 -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-assembly-plugin</artifactId>
+				<version>2.6</version>
+				<configuration>
+					<descriptorRefs>
+						<descriptorRef>jar-with-dependencies</descriptorRef>
+					</descriptorRefs>
+					<archive>
+						<manifest>
+							<addDefaultImplementationEntries>true
+								</addDefaultImplementationEntries>
+								<mainClass>bookmarks.BookmarksUI</mainClass>
+							<!-- <manifestFile>manifest.stub</manifestFile> -->
+						</manifest>
+						<manifestEntries>
+							<Vendor-URL>http://darwinsys.com/freeware/</Vendor-URL>
+						</manifestEntries>
+					</archive>
+				</configuration>
+			</plugin>
+
 			<!-- Ensure that JUnit5 test runner is used -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
