@@ -11,29 +11,43 @@ import org.jsoup.select.Elements;
  */
 public class HtmlImporter implements Importer {
 
+	public static final String STANDARD_BOOKMARK_DTD_NAME = "netscape-bookmark-file-1";
+
 	public void importAll(Dao dao, InputStream in) {
 		// Can't use XML DOM API because the typical bookmarks export
 		// doesn't even vaguely resemble well-formed XML. Use JSoup.
-		// We only care about the H3 elements and the A elements, both of
-		// which have (and only(?) these have ADD_DATE in both
-		// FireFox and Chrome export files.
 		try {
 			Document doc = Jsoup.parse(in, "UTF-8", "file:///null");
 			var dtd = doc.documentType();
-			System.out.println(dtd);
-			System.out.println("TITLE: " + doc.title());
+			String dtdName = dtd.name();
+			if (!STANDARD_BOOKMARK_DTD_NAME.equalsIgnoreCase(dtdName))
+				System.err.println("Warning: DTD  " + dtdName + " but expectd ");
+
+			// We only care about the H3 elements and the A elements, both of
+			// which have (and are the only(?) tags that have) ADD_DATE in both
+			// FireFox and Chrome export files.
 			Elements tagsList = doc.getElementsByAttribute("add_date");
+			Topic currTopic = null;
 			for (Element tag : tagsList) {
-				// System.out.println("FOUND: " + tag);
+				var text = tag.text();
 				switch(tag.tagName()) {
 					case "h3":
-						var text = tag.text();
 						if (text.startsWith("place:"))
 							break;
-						System.out.println("Topic " + text);
+						currTopic = new Topic(0, text, text);
+						System.out.println("Topic " + currTopic);
+						for (Topic tx : dao.topics()) {
+							if (tx.description().equals(text)) {
+								break;	// already present
+							}
+						}
+						dao.addTopic(currTopic);
 						break;
 					case "a":
-						System.out.println("Anchor " + tag.text());
+						var url = tag.attr("href");
+						Bookmark nb = new Bookmark(0, currTopic, text, url);
+						System.out.println("Bookmark " + nb);
+						dao.addBookmark(nb);
 						break;
 					default:
 						// empty
