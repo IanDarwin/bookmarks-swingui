@@ -56,6 +56,9 @@ public class BookmarksUI {
 			public void mouseMoved(MouseEvent e) {
 				Point point = e.getPoint();
 				int index = bookmarks.locationToIndex(point);
+				if (index == -1) {
+					return;
+				}
 				Bookmark bookmark = bookmarksList.get(index);
 				showStatus(bookmark.url());
 			}
