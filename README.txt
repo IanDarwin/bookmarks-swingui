@@ -14,13 +14,9 @@ thus, no longer single-runnable-file .java
 TODO:
 	UI:
 	    Need "indefinite progress" indicator for long tasks (export, ...)
-		Don't open bookmark URL when right clicking (via isPopupTrigger()??)
-		Add a listener(?) to show URL in bottom status bar.
 		Scrolling doesn't fully show - last few lines missing
-		Resizing should work.
+		Resizing should work better.
 
 	Menus:
-		Implement remaining listeners
-
-	Mouse over should show URL in bottom of window
+		Implement a few remaining listeners
 
