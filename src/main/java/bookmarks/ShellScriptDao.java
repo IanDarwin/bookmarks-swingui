@@ -106,8 +106,7 @@ public class ShellScriptDao implements Dao {
 
 	private boolean sanitary(String s) {
 		return
-			s.indexOf(";") < 0 &&
-			s.indexOf("'") < 0;
+			s.indexOf(";") < 0;
 	}
 
 	public void updateBookmark(Bookmark revised) {
