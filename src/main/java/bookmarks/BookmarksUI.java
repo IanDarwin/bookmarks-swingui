@@ -3,6 +3,10 @@ package bookmarks;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.awt.event.MouseMotionAdapter;
 import java.io.*;
 import java.util.List;
 import java.util.Vector;
@@ -25,7 +29,9 @@ public class BookmarksUI {
 
 	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
 
+	// View
 	private final JFrame jf = new JFrame("Bookmarks");
+	private final JLabel status = new JLabel();
 
 	// Model
 	final List<Topic> topicList = new Vector<>();
@@ -44,6 +50,22 @@ public class BookmarksUI {
 		// Controllers
 		JMenuBar bar = new JMenuBar();
 		jf.setJMenuBar(bar);
+
+		bookmarks.addMouseMotionListener(new MouseMotionAdapter() {
+			@Override
+			public void mouseMoved(MouseEvent e) {
+				Point point = e.getPoint();
+				int index = bookmarks.locationToIndex(point);
+				Bookmark bookmark = bookmarksList.get(index);
+				showStatus(bookmark.url());
+			}
+		});
+		bookmarks.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseExited(MouseEvent e) {
+				showStatus("");
+			}
+		});
 
 		JMenu fileMenu = new JMenu("File");
 		bar.add(fileMenu);
@@ -214,7 +236,6 @@ public class BookmarksUI {
 			}
 		});
 
-		JTextField status = new JTextField("URL Here someday");
 		jf.add(BorderLayout.SOUTH, status);
 
 		JPopupMenu bookmarksPopup = new JPopupMenu("Bookmarks");
@@ -272,6 +293,10 @@ public class BookmarksUI {
 
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
 		jf.setLocation(50, 50);
+	}
+
+	void showStatus(String msg) {
+		status.setText(msg);
 	}
 
 	private class TopicsEditPanel extends JPanel {
