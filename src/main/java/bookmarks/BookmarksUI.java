@@ -3,10 +3,7 @@ package bookmarks;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionAdapter;
+import java.awt.event.*;
 import java.io.*;
 import java.util.List;
 import java.util.Vector;
@@ -127,21 +124,24 @@ public class BookmarksUI {
 		editMenu.add(miAddTopic);
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
-		miAddBookmark.addActionListener(e ->  {
+		ActionListener addBookmark = e -> {
 
 			BookmarkEditPanel myPanel = new BookmarkEditPanel(topicList);
-
+			// Only invoked from menubar menu or from topics list popup
+			if (((JComponent)e.getSource()).getParent() instanceof JPopupMenu) {
+				myPanel.jComboBox.setSelectedIndex(topics.getSelectedIndex());
+			}
 			int result = JOptionPane.showConfirmDialog(jf,
-				myPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
+					myPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic topic = ((Topic)myPanel.jComboBox.getSelectedItem());
+			Topic topic = ((Topic) myPanel.jComboBox.getSelectedItem());
 			Bookmark bm = new Bookmark(0, topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
 			dao.addBookmark(bm);
 			// XXX copied from below, should become a function
 			bookmarksList.clear();
-            bookmarksList.addAll(dao.bookmarks(topic.name()));
+			bookmarksList.addAll(dao.bookmarks(topic.name()));
 			// Select the given topic
 			for (int i = 0; i < topicList.size(); i++) {
 				Topic t = topicList.get(i);
@@ -150,8 +150,9 @@ public class BookmarksUI {
 					break;
 				}
 			}
-            bookmarks.updateUI();
-		});
+			bookmarks.updateUI();
+		};
+		miAddBookmark.addActionListener(addBookmark);
 		editMenu.addSeparator();
 		JMenuItem miPrefs = new JMenuItem("Preferences...");
 		miPrefs.setEnabled(false);
@@ -192,7 +193,7 @@ public class BookmarksUI {
 				super.show(invoker, x, y);
 			}
 		};
-		JMenuItem editTopic = new JMenuItem("Edit...");
+		JMenuItem editTopic = new JMenuItem("Edit Topic...");
 		editTopic.addActionListener(e -> {
 			var myPanel = new TopicsEditPanel(topicList);
 			int ix = topics.getSelectedIndex();
@@ -216,6 +217,9 @@ public class BookmarksUI {
 			dao.removeTopic(topic);
 		});
 		topicsPopup.add(removeTopic);
+		JMenuItem miAddBookmark2 = new JMenuItem("Add Bookmark...");
+		miAddBookmark2.addActionListener(addBookmark);
+		topicsPopup.add(miAddBookmark2);
 		topics.setComponentPopupMenu(topicsPopup);
 
 		bookmarksList.add(new Bookmark(0, null,
