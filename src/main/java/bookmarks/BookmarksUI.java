@@ -26,23 +26,21 @@ public class BookmarksUI {
 
 	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
 
+	// Model
+	final List<Topic> topicList = new Vector<>();
+	Dao dao = new ShellScriptDao(topicList);
+	final List<Bookmark> bookmarksList = new Vector<>();
+
 	// View
 	private final JFrame jf = new JFrame("Bookmarks");
 	private final JLabel status = new JLabel();
-
-	// Model
-	final List<Topic> topicList = new Vector<>();
-	final List<Bookmark> bookmarksList = new Vector<>();
+	JList<Topic> topics = new JList<>((Vector<Topic>)topicList);
+	JList<Bookmark> bookmarks = new JList<>((Vector<Bookmark>)bookmarksList);
 
 	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-		Dao dao = new ShellScriptDao(topicList);
-
-		// View
-		JList<Topic> topics = new JList<>((Vector<Topic>)topicList);
-		JList<Bookmark> bookmarks = new JList<>((Vector<Bookmark>)bookmarksList);
 
 		// Controllers
 		JMenuBar bar = new JMenuBar();
@@ -116,20 +114,16 @@ public class BookmarksUI {
 
 		JMenu editMenu = new JMenu("Edit");
 		bar.add(editMenu);
-		JMenuItem miFindBookmark = new JMenuItem("Find Bookmark...");
-		miFindBookmark.setEnabled(false);
-		editMenu.add(miFindBookmark);
-		JMenuItem miAddTopic = new JMenuItem("Add Topic...");
-		miAddTopic.setEnabled(false);
-		editMenu.add(miAddTopic);
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
-		ActionListener addBookmark = e -> {
 
+		ActionListener addBookmark = e -> {
 			BookmarkEditPanel myPanel = new BookmarkEditPanel(topicList);
 			// Only invoked from menubar menu or from topics list popup
 			if (((JComponent)e.getSource()).getParent() instanceof JPopupMenu) {
 				myPanel.jComboBox.setSelectedIndex(topics.getSelectedIndex());
+			} else {
+				myPanel.jComboBox.setSelectedIndex(-1);
 			}
 			int result = JOptionPane.showConfirmDialog(jf,
 					myPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
@@ -139,9 +133,7 @@ public class BookmarksUI {
 			Topic topic = ((Topic) myPanel.jComboBox.getSelectedItem());
 			Bookmark bm = new Bookmark(0, topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
 			dao.addBookmark(bm);
-			// XXX copied from below, should become a function
-			bookmarksList.clear();
-			bookmarksList.addAll(dao.bookmarks(topic.name()));
+			redisplayBookmarksList(topic);
 			// Select the given topic
 			for (int i = 0; i < topicList.size(); i++) {
 				Topic t = topicList.get(i);
@@ -153,6 +145,23 @@ public class BookmarksUI {
 			bookmarks.updateUI();
 		};
 		miAddBookmark.addActionListener(addBookmark);
+
+		ActionListener addTopic = e -> {
+			var myPanel = new TopicsEditPanel(topicList);
+			int result = JOptionPane.showConfirmDialog(jf,
+					myPanel, "Add Topic", JOptionPane.OK_CANCEL_OPTION);
+			if (result != JOptionPane.OK_OPTION) {
+				return;
+			}
+			Topic newTopic = new Topic(0, myPanel.keyTF.getText(), myPanel.textTF.getText());
+			dao.addTopic(newTopic);
+			redisplayTopicsList();
+		};
+
+		JMenuItem miAddTopic = new JMenuItem("Add Topic...");
+		miAddTopic.addActionListener(addTopic);
+		editMenu.add(miAddTopic);
+
 		editMenu.addSeparator();
 		JMenuItem miPrefs = new JMenuItem("Preferences...");
 		miPrefs.setEnabled(false);
@@ -172,15 +181,13 @@ public class BookmarksUI {
 		topics.setBackground(Color.PINK);
 		topics.setPreferredSize(new Dimension(200, HEIGHT));
 		jf.add(BorderLayout.WEST, new JScrollPane(topics));
-		topicList.addAll(dao.topics());
+		redisplayTopicsList();
 		
 		topics.addListSelectionListener(e-> {
 			if (e.getValueIsAdjusting())
 				// Avoid doing the update twice
 				return;
-			bookmarksList.clear();
-			bookmarksList.addAll(dao.bookmarks(topics.getSelectedValue().name()));
-			bookmarks.updateUI();
+			redisplayBookmarksList(topics.getSelectedValue());
 		});
 
 		JPopupMenu topicsPopup = new JPopupMenu("Topics") {
@@ -193,6 +200,16 @@ public class BookmarksUI {
 				super.show(invoker, x, y);
 			}
 		};
+		topics.setComponentPopupMenu(topicsPopup);
+
+		JMenuItem miAddBookmark2 = new JMenuItem("Add Bookmark...");
+		miAddBookmark2.addActionListener(addBookmark);
+		topicsPopup.add(miAddBookmark2);
+
+		JMenuItem miAddTopic2 = new JMenuItem("Add Topic...");
+		miAddTopic2.addActionListener(addTopic);
+		topicsPopup.add(miAddTopic2);
+
 		JMenuItem editTopic = new JMenuItem("Edit Topic...");
 		editTopic.addActionListener(e -> {
 			var myPanel = new TopicsEditPanel(topicList);
@@ -208,8 +225,10 @@ public class BookmarksUI {
 			}
 			Topic newTopic = topic.with(myPanel.keyTF.getText(), myPanel.textTF.getText());
 			dao.updateTopic(newTopic);
+			redisplayTopicsList();
 		});
 		topicsPopup.add(editTopic);
+
 		JMenuItem removeTopic = new JMenuItem("Remove Topic");
 		removeTopic.addActionListener(e->{
 			int ix = topics.getSelectedIndex();
@@ -217,10 +236,6 @@ public class BookmarksUI {
 			dao.removeTopic(topic);
 		});
 		topicsPopup.add(removeTopic);
-		JMenuItem miAddBookmark2 = new JMenuItem("Add Bookmark...");
-		miAddBookmark2.addActionListener(addBookmark);
-		topicsPopup.add(miAddBookmark2);
-		topics.setComponentPopupMenu(topicsPopup);
 
 		bookmarksList.add(new Bookmark(0, null,
 				"Select a topic to view bookmarked articles.", null));
@@ -263,6 +278,7 @@ public class BookmarksUI {
 			Topic topic = ((Topic)myPanel.jComboBox.getSelectedItem());
 			Bookmark bm = bookmark.with(topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
 			dao.updateBookmark(bm);
+			redisplayBookmarksList(topic);
 		});
 		bookmarksPopup.add(editBookmark);
 
@@ -275,9 +291,7 @@ public class BookmarksUI {
 			}
 			var bookmark = bookmarksList.get(ix);
 			dao.removeBookmark(bookmark);
-			bookmarksList.clear();
-            bookmarksList.addAll(dao.bookmarks(bookmark.topic().name()));
-			bookmarks.updateUI();
+			redisplayBookmarksList(bookmark.topic());
 		});
 		bookmarksPopup.add(removeBookmark);
 		JMenuItem miCopyLinkURL = new JMenuItem("Copy Link URL");
@@ -300,6 +314,20 @@ public class BookmarksUI {
 
 		jf.setSize(WIDTH + GUTTER, HEIGHT);
 		jf.setLocation(50, 50);
+	}
+
+	void redisplayTopicsList() {
+		topicList.clear();
+		// XXX indefiniteProgressBar
+		topicList.addAll(dao.topics());
+		topics.updateUI();
+	}
+
+	void redisplayBookmarksList(Topic topic) {
+		bookmarksList.clear();
+		// XXX indefiniteProgressBar
+		bookmarksList.addAll(dao.bookmarks(topic.name()));
+		bookmarks.updateUI();
 	}
 
 	void showStatus(String msg) {

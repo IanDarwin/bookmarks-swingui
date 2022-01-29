@@ -46,7 +46,8 @@ public class ShellScriptDao implements Dao {
 	public void addTopic(Topic nt) {
 		if (!sanitary(nt.name()) || !sanitary(nt.description()))
 			throw new IllegalArgumentException("Unsanitary database input");
-		var psqlCmd = String.format("psql -d bookmarks -c 'insert into topic(name,description);'",
+		var psqlCmd = String.format(
+			"psql -d bookmarks -c \"insert into topic(name,description) values('%s', '%s');\"",
 				nt.name(), nt.description());
 		processSql(psqlCmd, "add topic");
 	}
