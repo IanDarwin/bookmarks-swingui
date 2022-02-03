@@ -15,7 +15,7 @@ public class ShellScriptDao implements Dao {
 		this.topicList = topicList;
 	}
 
-	private Topic topicNameToTopic(String topicName) {
+	Topic topicNameToTopic(String topicName) {
 		for (Topic t : topicList)
 			if (t.name().equals(topicName))
 				return t;
@@ -40,7 +40,8 @@ public class ShellScriptDao implements Dao {
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
-		return ret;
+		Collections.sort(ret, (t1,t2)->t1.name().compareTo(t2.name()));
+		return topicList = ret;
 	}
 
 	public void addTopic(Topic nt) {
@@ -89,6 +90,7 @@ public class ShellScriptDao implements Dao {
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
+		Collections.sort(ret, (t1,t2)->t1.title().compareTo(t2.title()));
 		return ret;
 	}
 
