@@ -13,4 +13,8 @@ public record Bookmark(int id, Topic topic, String title, String url) {
 	public Bookmark with(Topic topic, String title, String url) {
 		return new Bookmark(id, topic, title, url);
 	}
+	/** Reconstruct a Bookmark with only its Topic changed */
+	public Bookmark with(Topic topic) {
+		return with(topic, title, url);
+	}
 }
