@@ -2,29 +2,36 @@ package bookmarks;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.datatransfer.*;
-import java.awt.event.*;
-import java.io.*;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileWriter;
 import java.util.List;
 import java.util.Vector;
 
 public class BookmarksUI {
 
+	public static final String EMPTY_BOOKMARKS_LIST_MESSAGE = "Select a topic to view bookmarked articles. Use Help menu for help.";
 	static Desktop desktop = null;
 
 	public static void main(String[] args) {
 
-        if (Desktop.isDesktopSupported()) {
-            desktop = Desktop.getDesktop();
-        } else {
-            JOptionPane.showMessageDialog(null, "no desktop support");
-            return;
-        }
+		EventQueue.invokeLater(() -> {
+			if (Desktop.isDesktopSupported()) {
+				desktop = Desktop.getDesktop();
+			} else {
+				JOptionPane.showMessageDialog(null, "no desktop support");
+				return;
+			}
 
-		new BookmarksUI().setVisible(true);
+			new BookmarksUI().setVisible(true);
+		});
 	}
-
-	static final int WIDTH = 800, SCROLL_WIDTH = 30, GUTTER = 15 + SCROLL_WIDTH, HEIGHT = 600;
 
 	// Model
 	final List<Topic> topicList = new Vector<>();
@@ -34,23 +41,22 @@ public class BookmarksUI {
 	// View
 	private final JFrame jf = new JFrame("Bookmarks");
 	private final JLabel status = new JLabel();
-	JList<Topic> topics = new JList<>((Vector<Topic>)topicList);
-	JList<Bookmark> bookmarks = new JList<>((Vector<Bookmark>)bookmarksList);
+	JList<Topic> topicsJList = new JList<>((Vector<Topic>)topicList);
+	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>)bookmarksList);
 
 	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-
 		// Controllers
 		JMenuBar bar = new JMenuBar();
 		jf.setJMenuBar(bar);
 
-		bookmarks.addMouseMotionListener(new MouseMotionAdapter() {
+		bookmarkJList.addMouseMotionListener(new MouseMotionAdapter() {
 			@Override
 			public void mouseMoved(MouseEvent e) {
 				Point point = e.getPoint();
-				int index = bookmarks.locationToIndex(point);
+				int index = bookmarkJList.locationToIndex(point);
 				if (index == -1) {
 					return;
 				}
@@ -58,7 +64,7 @@ public class BookmarksUI {
 				showStatus(bookmark.url());
 			}
 		});
-		bookmarks.addMouseListener(new MouseAdapter() {
+		bookmarkJList.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseExited(MouseEvent e) {
 				showStatus("");
@@ -121,7 +127,7 @@ public class BookmarksUI {
 			BookmarkEditPanel myPanel = new BookmarkEditPanel(topicList);
 			// Only invoked from menubar menu or from topics list popup
 			if (((JComponent)e.getSource()).getParent() instanceof JPopupMenu) {
-				myPanel.jComboBox.setSelectedIndex(topics.getSelectedIndex());
+				myPanel.jComboBox.setSelectedIndex(topicsJList.getSelectedIndex());
 			} else {
 				myPanel.jComboBox.setSelectedIndex(-1);
 			}
@@ -138,11 +144,11 @@ public class BookmarksUI {
 			for (int i = 0; i < topicList.size(); i++) {
 				Topic t = topicList.get(i);
 				if (t.name().equals(topic.name())) {
-					topics.setSelectedIndex(i);
+					topicsJList.setSelectedIndex(i);
 					break;
 				}
 			}
-			bookmarks.updateUI();
+			bookmarkJList.updateUI();
 		};
 		miAddBookmark.addActionListener(addBookmark);
 
@@ -177,30 +183,35 @@ public class BookmarksUI {
 			Several menu actions not implemented yet!
 		"""));
 
+		// Set up Drag-n-drop to move t bookmark to a new topic
+		bookmarkJList.setDragEnabled(true);
 
-		topics.setBackground(Color.PINK);
-		topics.setPreferredSize(new Dimension(200, HEIGHT));
-		jf.add(BorderLayout.WEST, new JScrollPane(topics));
+		topicsJList.setDropMode(DropMode.ON);
+		topicsJList.setTransferHandler(new MyTransferHandler());
+
+		topicsJList.setBackground(Color.PINK);
+		JScrollPane topicsScroll = new JScrollPane(topicsJList);
+		jf.add(BorderLayout.WEST, topicsScroll);
 		redisplayTopicsList();
 		
-		topics.addListSelectionListener(e-> {
+		topicsJList.addListSelectionListener(e-> {
 			if (e.getValueIsAdjusting())
 				// Avoid doing the update twice
 				return;
-			redisplayBookmarksList(topics.getSelectedValue());
+			redisplayBookmarksList(topicsJList.getSelectedValue());
 		});
 
 		JPopupMenu topicsPopup = new JPopupMenu("Topics") {
 			@Override
 			public void show(Component invoker, int x, int y) {
-				int row = topics.locationToIndex(new Point(x, y));
+				int row = topicsJList.locationToIndex(new Point(x, y));
 				if (row != -1) {
-					topics.setSelectedIndex(row);
+					topicsJList.setSelectedIndex(row);
 				}
 				super.show(invoker, x, y);
 			}
 		};
-		topics.setComponentPopupMenu(topicsPopup);
+		topicsJList.setComponentPopupMenu(topicsPopup);
 
 		JMenuItem miAddBookmark2 = new JMenuItem("Add Bookmark...");
 		miAddBookmark2.addActionListener(addBookmark);
@@ -213,7 +224,7 @@ public class BookmarksUI {
 		JMenuItem editTopic = new JMenuItem("Edit Topic...");
 		editTopic.addActionListener(e -> {
 			var myPanel = new TopicsEditPanel(topicList);
-			int ix = topics.getSelectedIndex();
+			int ix = topicsJList.getSelectedIndex();
 			var topic = topicList.get(ix);
 			myPanel.keyTF.setText(topic.name());
 			myPanel.textTF.setText(topic.description());
@@ -231,22 +242,20 @@ public class BookmarksUI {
 
 		JMenuItem removeTopic = new JMenuItem("Remove Topic");
 		removeTopic.addActionListener(e->{
-			int ix = topics.getSelectedIndex();
+			int ix = topicsJList.getSelectedIndex();
 			var topic = topicList.get(ix);
 			dao.removeTopic(topic);
 		});
 		topicsPopup.add(removeTopic);
 
-		bookmarksList.add(new Bookmark(0, null,
-				"Select a topic to view bookmarked articles.", null));
-		bookmarks.setBackground(Color.CYAN);
-		bookmarks.setPreferredSize(new Dimension(600, HEIGHT));
-		jf.add(BorderLayout.EAST, new JScrollPane(bookmarks));
-		bookmarks.addListSelectionListener(evt-> {
+		bookmarksList.add(new Bookmark(0, null, EMPTY_BOOKMARKS_LIST_MESSAGE, null));
+		bookmarkJList.setBackground(Color.CYAN);
+		jf.add(BorderLayout.EAST, new JScrollPane(bookmarkJList));
+		bookmarkJList.addListSelectionListener(evt-> {
 			if (evt.getValueIsAdjusting())
 				// Avoid doing the update twice
 				return;
-			var urlStr = bookmarks.getSelectedValue().url();
+			var urlStr = bookmarkJList.getSelectedValue().url();
 			if (desktop.isSupported(Desktop.Action.BROWSE)) {
 				try {
 					desktop.browse(new java.net.URI(urlStr));
@@ -264,7 +273,7 @@ public class BookmarksUI {
 		JMenuItem editBookmark = new JMenuItem("Edit...");
 		editBookmark.addActionListener(e->{
 			var myPanel = new BookmarkEditPanel(topicList);
-			int ix = bookmarks.getSelectedIndex();
+			int ix = bookmarkJList.getSelectedIndex();
 			var bookmark = bookmarksList.get(ix);
 			myPanel.jComboBox.setSelectedItem(bookmark.topic());
 			myPanel.textTF.setText(bookmark.title());
@@ -284,7 +293,7 @@ public class BookmarksUI {
 
 		JMenuItem removeBookmark = new JMenuItem("Remove Bookmark");
 		removeBookmark.addActionListener(e->{
-			int ix = bookmarks.getSelectedIndex();
+			int ix = bookmarkJList.getSelectedIndex();
 			if (ix == -1 || bookmarksList.isEmpty()) {
 				// Worth a JOptionPane? Probably not
 				return;
@@ -296,7 +305,7 @@ public class BookmarksUI {
 		bookmarksPopup.add(removeBookmark);
 		JMenuItem miCopyLinkURL = new JMenuItem("Copy Link URL");
 		miCopyLinkURL.addActionListener(e -> {
-			int ix = bookmarks.getSelectedIndex();
+			int ix = bookmarkJList.getSelectedIndex();
 			var bookmark = bookmarksList.get(ix);
 			var selection = new StringSelection(bookmark.url());
 			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
@@ -304,15 +313,16 @@ public class BookmarksUI {
 		bookmarksPopup.add(miCopyLinkURL);
 		JMenuItem miCopyLinkText = new JMenuItem("Copy Link Text");
 		miCopyLinkText.addActionListener(e -> {
-			int ix = bookmarks.getSelectedIndex();
+			int ix = bookmarkJList.getSelectedIndex();
 			var bookmark = bookmarksList.get(ix);
 			var selection = new StringSelection(bookmark.title());
 			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
 		});
 		bookmarksPopup.add(miCopyLinkText);
-		bookmarks.setComponentPopupMenu(bookmarksPopup);
+		bookmarkJList.setComponentPopupMenu(bookmarksPopup);
 
-		jf.setSize(WIDTH + GUTTER, HEIGHT);
+		//jf.setSize(WIDTH + GUTTER, HEIGHT);
+		jf.pack();
 		jf.setLocation(50, 50);
 	}
 
@@ -320,21 +330,28 @@ public class BookmarksUI {
 		topicList.clear();
 		// XXX indefiniteProgressBar
 		topicList.addAll(dao.topics());
-		topics.updateUI();
+		topicsJList.updateUI();
 	}
 
 	void redisplayBookmarksList(Topic topic) {
 		bookmarksList.clear();
 		// XXX indefiniteProgressBar
 		bookmarksList.addAll(dao.bookmarks(topic.name()));
-		bookmarks.updateUI();
+		bookmarkJList.updateUI();
+	}
+
+	Bookmark bookmarkNameToBookmark(String title) {
+		for (Bookmark t : bookmarksList)
+			if (t.title().equals(title))
+				return t;
+		throw new IllegalStateException("topicNameToTopic: no match for " + title);
 	}
 
 	void showStatus(String msg) {
 		status.setText(msg);
 	}
 
-	private class TopicsEditPanel extends JPanel {
+	private static class TopicsEditPanel extends JPanel {
 		
 		JTextField keyTF;
 		JTextField textTF;
@@ -349,7 +366,7 @@ public class BookmarksUI {
 		}
 	}
 
-	private class BookmarkEditPanel extends JPanel {
+	private static class BookmarkEditPanel extends JPanel {
 
 		JComboBox<Topic> jComboBox;
 		JTextField urlTF;
@@ -365,6 +382,38 @@ public class BookmarksUI {
 			add(new JLabel("Text:"));
 			textTF = new JTextField(20);
 			add(textTF);
+		}
+	}
+
+	private class MyTransferHandler extends TransferHandler {
+		@Override
+		public boolean canImport(TransferSupport support) {
+			if (!support.isDrop()) {
+				return false;
+			}
+			return support.isDataFlavorSupported(DataFlavor.stringFlavor);
+		}
+		@Override
+		public boolean importData(TransferSupport support) {
+			if (!canImport(support)) {
+				return false;
+			}
+
+			var transferable = support.getTransferable();
+			String sourceStr;
+			try {
+				sourceStr = (String) transferable.getTransferData(DataFlavor.stringFlavor);
+				Bookmark source = bookmarkNameToBookmark(sourceStr);
+				var dl = (JList.DropLocation) support.getDropLocation();
+				int index = dl.getIndex();
+				Topic topic = topicList.get(index);
+				dao.updateBookmark(source.with(topic));
+				redisplayBookmarksList(topic);
+				return true;
+			} catch (Exception e) {
+				JOptionPane.showMessageDialog(jf, "Drag-and-drop failed: " + e);
+				return false;
+			}
 		}
 	}
 
