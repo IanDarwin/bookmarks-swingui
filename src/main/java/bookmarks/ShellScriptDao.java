@@ -40,7 +40,7 @@ public class ShellScriptDao implements Dao {
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
-		Collections.sort(ret, (t1,t2)->t1.name().compareTo(t2.name()));
+		Collections.sort(ret, (t1,t2)->t1.name().compareToIgnoreCase(t2.name()));
 		return topicList = ret;
 	}
 
@@ -90,7 +90,7 @@ public class ShellScriptDao implements Dao {
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
-		Collections.sort(ret, (t1,t2)->t1.title().compareTo(t2.title()));
+		Collections.sort(ret, (t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
 		return ret;
 	}
 
