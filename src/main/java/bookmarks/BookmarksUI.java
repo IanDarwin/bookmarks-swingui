@@ -382,6 +382,7 @@ public class BookmarksUI {
 			add(new JLabel("Text:"));
 			textTF = new JTextField(20);
 			add(textTF);
+			urlTF.requestFocusInWindow();
 		}
 	}
 
@@ -399,15 +400,15 @@ public class BookmarksUI {
 				return false;
 			}
 
-			var transferable = support.getTransferable();
-			String sourceStr;
 			try {
-				sourceStr = (String) transferable.getTransferData(DataFlavor.stringFlavor);
+				String sourceStr =
+						(String) support.getTransferable().getTransferData(DataFlavor.stringFlavor);
 				Bookmark source = bookmarkNameToBookmark(sourceStr);
 				var dl = (JList.DropLocation) support.getDropLocation();
 				int index = dl.getIndex();
 				Topic topic = topicList.get(index);
 				dao.updateBookmark(source.with(topic));
+				topicsJList.setSelectedIndex(index);
 				redisplayBookmarksList(topic);
 				return true;
 			} catch (Exception e) {
