@@ -138,7 +138,11 @@ public class BookmarksUI {
 			}
 			Topic topic = ((Topic) myPanel.jComboBox.getSelectedItem());
 			Bookmark bm = new Bookmark(0, topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
-			dao.addBookmark(bm);
+			try {
+				dao.addBookmark(bm);
+			} catch (Exception ex) {
+				JOptionPane.showMessageDialog(jf, "Add failed: " + ex);
+			}
 			redisplayBookmarksList(topic);
 			// Select the given topic
 			for (int i = 0; i < topicList.size(); i++) {
