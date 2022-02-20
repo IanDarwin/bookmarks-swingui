@@ -13,4 +13,5 @@ interface Dao {
 	void addBookmark(Bookmark nb);
 	void updateBookmark(Bookmark eb);
 	void removeBookmark(Bookmark rmb);
+	List<Bookmark> findText(String topic);
 }

@@ -1,5 +1,6 @@
 package bookmarks;
 
+import java.util.function.BiConsumer;
 import java.io.*;
 import java.util.*;
 
@@ -74,24 +75,60 @@ public class ShellScriptDao implements Dao {
 		List<Bookmark> ret = new ArrayList<>();
 		try {
 			final Process p = Runtime.getRuntime().exec("bookmark " + topicName);
-			var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
-			is.readLine();	// header
-			is.readLine();	// line of ---+
-			String line;
-			while ((line = is.readLine()) != null) {
+			processStdoutToList(p, ret, (line, list) -> {
 				String[] split = line.split("\\|");
-				if (split.length != 3) {
-					continue;	 // skip headers, footers
+				if (split.length == 3) {
+					list.add(new Bookmark(Integer.parseInt(split[0].trim()),
+						null, split[1].trim(), split[2].trim()));
 				}
-				ret.add(new Bookmark(Integer.parseInt(split[0].trim()),
-					topic, split[1].trim(), split[2].trim()));
-			}
-			is.close();
+			});
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
 		Collections.sort(ret, (t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
 		return ret;
+	}
+
+	/** Look for the given searchString in all descriptions */
+	public List<Bookmark> findText(String searchStr) {
+		List<Bookmark> ret = new ArrayList<>();
+		try {
+			final Process p = Runtime.getRuntime().exec("bookmark -s " + searchStr);
+			processStdoutToList(p, ret, (line, list) -> {
+				String[] split = line.split("\\|");
+				if (split.length == 4) {
+					var topicId = Integer.parseInt(split[1].trim());
+					Topic topic = null;
+					for (Topic tt : topicList) {
+						if (topicId == tt.id()) {
+							topic = tt;
+							break;
+						}
+					}
+					if (topic == null) {
+						throw new RuntimeException("Can't find topic " + topicId);
+					}
+					list.add(new Bookmark(Integer.parseInt(split[0].trim()), topic,
+						split[2].trim(), split[3].trim()));
+				}
+			});
+		} catch (IOException e) {
+			throw new RuntimeException("IO Error", e);
+		}
+		Collections.sort(ret, (t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
+		return ret;
+	}
+
+	/** Common code for bookmars() and findText() */
+	private void processStdoutToList(Process p, List<Bookmark> ret, BiConsumer<String, List<Bookmark>> handler) throws IOException {
+		var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
+		is.readLine();	// header
+		is.readLine();	// line of ---+
+		String line;
+		while ((line = is.readLine()) != null) {
+			handler.accept(line, ret);
+		}
+		is.close();
 	}
 
 	public void addBookmark(Bookmark nb) {

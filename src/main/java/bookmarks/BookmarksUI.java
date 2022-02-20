@@ -17,7 +17,8 @@ import java.util.Vector;
 public class BookmarksUI {
 
 	public static final String EMPTY_BOOKMARKS_LIST_MESSAGE = "Select a topic to view bookmarked articles. Use Help menu for help.";
-	static Desktop desktop = null;
+	static Desktop desktop;
+	static BookmarksUI instance;
 
 	public static void main(String[] args) {
 
@@ -29,7 +30,8 @@ public class BookmarksUI {
 				return;
 			}
 
-			new BookmarksUI().setVisible(true);
+			instance = new BookmarksUI();
+			instance.setVisible(true);
 		});
 	}
 
@@ -118,8 +120,22 @@ public class BookmarksUI {
 		fileMenu.add(miExitApp);
 		miExitApp.addActionListener(e -> System.exit(0));
 
+
 		JMenu editMenu = new JMenu("Edit");
 		bar.add(editMenu);
+
+		JMenuItem miSearch = new JMenuItem("Find...");
+		editMenu.add(miSearch);
+		miSearch.addActionListener(e -> {
+			String searchKW = JOptionPane.showInputDialog(jf, "Search for:");
+			List<Bookmark> result = dao.findText(searchKW);
+			// XXX void redisplayTopicsList(); - should accept the list
+				bookmarksList.clear();
+				// XXX indefiniteProgressBar
+				bookmarksList.addAll(result);
+				bookmarkJList.updateUI();
+		});
+
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
 

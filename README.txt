@@ -16,8 +16,7 @@ A better implementation of the DAO interface will be written for use with the RE
 
 	UI:
 	    Need "indefinite progress" indicator for long tasks (export, ...)
-		Scrolling doesn't fully show - last few lines missing
-		Resizing should work better.
+		Sizing of two BorderLayout areas should work better.
 	Multi-user access with authentication.
 	Longer term:
 		Browser plugin
