@@ -140,20 +140,21 @@ public class BookmarksUI {
 		editMenu.add(miAddBookmark);
 
 		ActionListener addBookmark = e -> {
-			BookmarkEditPanel myPanel = new BookmarkEditPanel(topicList);
+			BookmarkEditPanel bmEditPanel = new BookmarkEditPanel(topicList);
 			// Only invoked from menubar menu or from topics list popup
 			if (((JComponent)e.getSource()).getParent() instanceof JPopupMenu) {
-				myPanel.jComboBox.setSelectedIndex(topicsJList.getSelectedIndex());
+				bmEditPanel.jComboBox.setSelectedIndex(topicsJList.getSelectedIndex());
 			} else {
-				myPanel.jComboBox.setSelectedIndex(-1);
+				bmEditPanel.jComboBox.setSelectedIndex(-1);
+				bmEditPanel.jComboBox.setBackground(Color.RED);
 			}
 			int result = JOptionPane.showConfirmDialog(jf,
-					myPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
+					bmEditPanel, "Add Bookmark", JOptionPane.OK_CANCEL_OPTION);
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic topic = ((Topic) myPanel.jComboBox.getSelectedItem());
-			Bookmark bm = new Bookmark(0, topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
+			Topic topic = ((Topic) bmEditPanel.jComboBox.getSelectedItem());
+			Bookmark bm = new Bookmark(0, topic, bmEditPanel.textTF.getText(), bmEditPanel.urlTF.getText());
 			try {
 				dao.addBookmark(bm);
 			} catch (Exception ex) {
@@ -173,13 +174,13 @@ public class BookmarksUI {
 		miAddBookmark.addActionListener(addBookmark);
 
 		ActionListener addTopic = e -> {
-			var myPanel = new TopicsEditPanel(topicList);
+			var topixEditPanel = new TopicsEditPanel(topicList);
 			int result = JOptionPane.showConfirmDialog(jf,
-					myPanel, "Add Topic", JOptionPane.OK_CANCEL_OPTION);
+					topixEditPanel, "Add Topic", JOptionPane.OK_CANCEL_OPTION);
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic newTopic = new Topic(0, myPanel.keyTF.getText(), myPanel.textTF.getText());
+			Topic newTopic = new Topic(0, topixEditPanel.keyTF.getText(), topixEditPanel.textTF.getText());
 			dao.addTopic(newTopic);
 			redisplayTopicsList();
 		};
@@ -243,18 +244,18 @@ public class BookmarksUI {
 
 		JMenuItem editTopic = new JMenuItem("Edit Topic...");
 		editTopic.addActionListener(e -> {
-			var myPanel = new TopicsEditPanel(topicList);
+			var topixEditPanel = new TopicsEditPanel(topicList);
 			int ix = topicsJList.getSelectedIndex();
 			var topic = topicList.get(ix);
-			myPanel.keyTF.setText(topic.name());
-			myPanel.textTF.setText(topic.description());
+			topixEditPanel.keyTF.setText(topic.name());
+			topixEditPanel.textTF.setText(topic.description());
 
 			int result = JOptionPane.showConfirmDialog(jf,
-					myPanel, "Edit Topic", JOptionPane.OK_CANCEL_OPTION);
+					topixEditPanel, "Edit Topic", JOptionPane.OK_CANCEL_OPTION);
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic newTopic = topic.with(myPanel.keyTF.getText(), myPanel.textTF.getText());
+			Topic newTopic = topic.with(topixEditPanel.keyTF.getText(), topixEditPanel.textTF.getText());
 			dao.updateTopic(newTopic);
 			redisplayTopicsList();
 		});
@@ -292,20 +293,27 @@ public class BookmarksUI {
 		JPopupMenu bookmarksPopup = new JPopupMenu("Bookmarks");
 		JMenuItem editBookmark = new JMenuItem("Edit...");
 		editBookmark.addActionListener(e->{
-			var myPanel = new BookmarkEditPanel(topicList);
+			var bmEditPanel = new BookmarkEditPanel(topicList);
 			int ix = bookmarkJList.getSelectedIndex();
 			var bookmark = bookmarksList.get(ix);
-			myPanel.jComboBox.setSelectedItem(bookmark.topic());
-			myPanel.textTF.setText(bookmark.title());
-			myPanel.urlTF.setText(bookmark.url());
+			if (bookmark.topic() == null) {
+				JOptionPane.showMessageDialog(jf, "bookmark has no topic(): " + bookmark);
+				return;
+			}
+			bmEditPanel.jComboBox.setSelectedItem(bookmark.topic());
+			bmEditPanel.textTF.setText(bookmark.title());
+			bmEditPanel.urlTF.setText(bookmark.url());
 
 			int result = JOptionPane.showConfirmDialog(jf,
-				myPanel, "Edit Bookmark", JOptionPane.OK_CANCEL_OPTION);
+				bmEditPanel, "Edit Bookmark", JOptionPane.OK_CANCEL_OPTION);
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic topic = ((Topic)myPanel.jComboBox.getSelectedItem());
-			Bookmark bm = bookmark.with(topic, myPanel.textTF.getText(), myPanel.urlTF.getText());
+			Topic topic = ((Topic)bmEditPanel.jComboBox.getSelectedItem());
+			if (topic == null) {
+				topic = bookmark.topic();
+			}
+			Bookmark bm = bookmark.with(topic, bmEditPanel.textTF.getText(), bmEditPanel.urlTF.getText());
 			dao.updateBookmark(bm);
 			redisplayBookmarksList(topic);
 		});
