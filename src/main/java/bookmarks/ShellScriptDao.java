@@ -79,7 +79,7 @@ public class ShellScriptDao implements Dao {
 				String[] split = line.split("\\|");
 				if (split.length == 3) {
 					list.add(new Bookmark(Integer.parseInt(split[0].trim()),
-						null, split[1].trim(), split[2].trim()));
+						topic, split[1].trim(), split[2].trim()));
 				}
 			});
 		} catch (IOException e) {
