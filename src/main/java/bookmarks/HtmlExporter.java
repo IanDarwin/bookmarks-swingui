@@ -16,14 +16,20 @@ class HtmlExporter implements Exporter {
 					<title>Bookmarks</title>
 				</head>
 				<body>
+				<ul>
 				""");
 		for (Topic t : topics) {
 			System.out.println(t.description());
-			pout.printf("<h1>%s</ht>\n", t.description());
+			pout.printf("<li><h1>%s</h1>\n", t.description());
 			var bml = dao.bookmarks(t.name());
 			for (Bookmark bm : bml) {
 				pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url(), bm.title());
 			}
 		}
+		pout.println("""
+				</ul>
+				</body>
+				</html>
+				""");
 	}
 }
