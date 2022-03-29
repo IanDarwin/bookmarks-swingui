@@ -1,0 +1,58 @@
+package bookmarks;
+
+import java.util.*;
+
+public class MockDao implements Dao {
+
+    // Model
+    final List<Topic> topicList = new ArrayList<>();
+    final List<Bookmark> bookmarksList = new ArrayList<>();
+
+    @Override
+    public List<Topic> topics() {
+        return topicList;
+    }
+
+    @Override
+    public void addTopic(Topic nt) {
+        topicList.add(nt);
+    }
+
+    @Override
+    public void updateTopic(Topic et) {
+
+    }
+
+    @Override
+    public void removeTopic(Topic rmt) {
+        topicList.remove(rmt);
+    }
+
+    @Override
+    public List<Bookmark> bookmarks(String topic) {
+        return null;
+    }
+
+    @Override
+    public void addBookmark(Bookmark nb) {
+        bookmarksList.add(nb);
+    }
+
+    @Override
+    public void updateBookmark(Bookmark eb) {
+
+    }
+
+    @Override
+    public void removeBookmark(Bookmark rmb) {
+        bookmarksList.remove(rmb);
+    }
+
+    public List<Topic> getTopicList() {
+        return topicList;
+    }
+
+    public List<Bookmark> getBookmarksList() {
+        return bookmarksList;
+    }
+}

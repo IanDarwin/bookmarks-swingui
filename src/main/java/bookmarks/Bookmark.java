@@ -1,5 +1,9 @@
 package bookmarks;
 
+/**
+ * One Bookmark in the bookmarks data
+ * toString() override needed for use in JList
+ */
 public record Bookmark(int id, Topic topic, String title, String url) {
 	@Override
 	public String toString() {
@@ -8,5 +12,9 @@ public record Bookmark(int id, Topic topic, String title, String url) {
 	/** Reconstruct a Bookmark, preserving its ID property */
 	public Bookmark with(Topic topic, String title, String url) {
 		return new Bookmark(id, topic, title, url);
+	}
+	/** Reconstruct a Bookmark with only its Topic changed */
+	public Bookmark with(Topic topic) {
+		return with(topic, title, url);
 	}
 }

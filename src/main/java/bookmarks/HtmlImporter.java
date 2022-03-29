@@ -11,22 +11,46 @@ import org.jsoup.select.Elements;
  */
 public class HtmlImporter implements Importer {
 
+	public static final String STANDARD_BOOKMARK_DTD_NAME = "netscape-bookmark-file-1";
+
 	public void importAll(Dao dao, InputStream in) {
 		// Can't use XML DOM API because the typical bookmarks export
 		// doesn't even vaguely resemble well-formed XML. Use JSoup.
 		try {
 			Document doc = Jsoup.parse(in, "UTF-8", "file:///null");
 			var dtd = doc.documentType();
-			System.out.println(dtd);
-			System.out.println("TITLE: " + doc.title());
-			Element dt = doc.body().getElementsByTag("dt").first(); // inane wrapper
-			Elements topicsList= dt.select("h3");
-			for (Element topic : topicsList) {
-				System.out.println("TOPIC: " + topic);
-				Elements bookmarksList = topic.select("a");
-				for (Element bookmark : bookmarksList) {
-					System.out.printf("%s --> %s", 
-						bookmark.attr("title"), bookmark.absUrl("href"));
+			String dtdName = dtd.name();
+			if (!STANDARD_BOOKMARK_DTD_NAME.equalsIgnoreCase(dtdName))
+				System.err.println("Warning: DTD  " + dtdName + " but expectd ");
+
+			// We only care about the H3 elements and the A elements, both of
+			// which have (and are the only(?) tags that have) ADD_DATE in both
+			// FireFox and Chrome export files.
+			Elements tagsList = doc.getElementsByAttribute("add_date");
+			Topic currTopic = null;
+			for (Element tag : tagsList) {
+				var text = tag.text();
+				switch(tag.tagName()) {
+					case "h3":
+						if (text.startsWith("place:"))
+							break;
+						currTopic = new Topic(0, text, text);
+						System.out.println("Topic " + currTopic);
+						for (Topic tx : dao.topics()) {
+							if (tx.description().equals(text)) {
+								break;	// already present
+							}
+						}
+						dao.addTopic(currTopic);
+						break;
+					case "a":
+						var url = tag.attr("href");
+						Bookmark nb = new Bookmark(0, currTopic, text, url);
+						System.out.println("Bookmark " + nb);
+						dao.addBookmark(nb);
+						break;
+					default:
+						// empty
 				}
 			}
 		} catch (Exception e) {

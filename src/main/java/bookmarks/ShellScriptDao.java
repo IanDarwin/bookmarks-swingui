@@ -1,5 +1,6 @@
 package bookmarks;
 
+import java.util.function.BiConsumer;
 import java.io.*;
 import java.util.*;
 
@@ -15,7 +16,7 @@ public class ShellScriptDao implements Dao {
 		this.topicList = topicList;
 	}
 
-	private Topic topicNameToTopic(String topicName) {
+	Topic topicNameToTopic(String topicName) {
 		for (Topic t : topicList)
 			if (t.name().equals(topicName))
 				return t;
@@ -40,17 +41,33 @@ public class ShellScriptDao implements Dao {
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
-		return ret;
+		Collections.sort(ret, (t1,t2)->t1.description().compareToIgnoreCase(t2.description()));
+		return topicList = ret;
 	}
 
 	public void addTopic(Topic nt) {
-		throw new UnsupportedOperationException();
+		if (!sanitary(nt.name()) || !sanitary(nt.description()))
+			throw new IllegalArgumentException("Unsanitary database input");
+		var psqlCmd = String.format(
+			"psql -d bookmarks -c \"insert into topic(name,description) values('%s', '%s');\"",
+				nt.name(), nt.description());
+		processSql(psqlCmd, "add topic");
 	}
-	public void updateTopic(Topic et) {
-		throw new UnsupportedOperationException();
+
+	public void updateTopic(Topic revised) {
+		if (!sanitary(revised.name()) || !sanitary(revised.description()))
+			throw new IllegalArgumentException("Unsanitary database input");
+
+		var psqlCmd = String.format(
+				"psql -d bookmarks -c \"update topic set name='%s', description='%s' where id = %d;\"",
+				revised.name(), revised.description(), revised.id());
+		// System.out.println("Update: " + psqlCmd);
+		processSql(psqlCmd, "update topic");
 	}
+
 	public void removeTopic(Topic rmt) {
-		throw new UnsupportedOperationException();
+		var psqlCmd = String.format("psql -d bookmarks -c 'delete from topic where id = %d;'", rmt.id());
+		processSql(psqlCmd, "remove topic");
 	}
 
 	public List<Bookmark> bookmarks(String topicName) {
@@ -58,23 +75,60 @@ public class ShellScriptDao implements Dao {
 		List<Bookmark> ret = new ArrayList<>();
 		try {
 			final Process p = Runtime.getRuntime().exec("bookmark " + topicName);
-			var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
-			is.readLine();	// header
-			is.readLine();	// line of ---+
-			String line;
-			while ((line = is.readLine()) != null) {
+			processStdoutToList(p, ret, (line, list) -> {
 				String[] split = line.split("\\|");
-				if (split.length != 3) {
-					continue;	 // skip headers, footers
+				if (split.length == 3) {
+					list.add(new Bookmark(Integer.parseInt(split[0].trim()),
+						topic, split[1].trim(), split[2].trim()));
 				}
-				ret.add(new Bookmark(Integer.parseInt(split[0].trim()),
-					topic, split[1].trim(), split[2].trim()));
-			}
-			is.close();
+			});
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
+		Collections.sort(ret, (t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
 		return ret;
+	}
+
+	/** Look for the given searchString in all descriptions */
+	public List<Bookmark> findText(String searchStr) {
+		List<Bookmark> ret = new ArrayList<>();
+		try {
+			final Process p = Runtime.getRuntime().exec("bookmark -s " + searchStr);
+			processStdoutToList(p, ret, (line, list) -> {
+				String[] split = line.split("\\|");
+				if (split.length == 4) {
+					var topicId = Integer.parseInt(split[1].trim());
+					Topic topic = null;
+					for (Topic tt : topicList) {
+						if (topicId == tt.id()) {
+							topic = tt;
+							break;
+						}
+					}
+					if (topic == null) {
+						throw new RuntimeException("Can't find topic " + topicId);
+					}
+					list.add(new Bookmark(Integer.parseInt(split[0].trim()), topic,
+						split[2].trim(), split[3].trim()));
+				}
+			});
+		} catch (IOException e) {
+			throw new RuntimeException("IO Error", e);
+		}
+		Collections.sort(ret, (t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
+		return ret;
+	}
+
+	/** Common code for bookmars() and findText() */
+	private void processStdoutToList(Process p, List<Bookmark> ret, BiConsumer<String, List<Bookmark>> handler) throws IOException {
+		var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
+		is.readLine();	// header
+		is.readLine();	// line of ---+
+		String line;
+		while ((line = is.readLine()) != null) {
+			handler.accept(line, ret);
+		}
+		is.close();
 	}
 
 	public void addBookmark(Bookmark nb) {
@@ -92,8 +146,7 @@ public class ShellScriptDao implements Dao {
 
 	private boolean sanitary(String s) {
 		return
-			s.indexOf(";") < 0 &&
-			s.indexOf("'") < 0;
+			s.indexOf(";") < 0;
 	}
 
 	public void updateBookmark(Bookmark revised) {
@@ -116,15 +169,19 @@ public class ShellScriptDao implements Dao {
 	/** This method impl is q&d since bookmark script doesn't handle yet */
 	public void removeBookmark(Bookmark eb) {
 		var psqlCmd = String.format("psql -d bookmarks -c 'delete from bookmark where id = %d;'", eb.id());
+		processSql(psqlCmd, "remove bookmark");
+	}
+
+	void processSql(String psqlCmd, String cmdName) {
 		try {
 			final Process p = new ProcessBuilder("ssh", "dbhost", psqlCmd).start();
 			p.waitFor();
 			var ret = p.exitValue();
 			if (ret != 0) {
-				throw new RuntimeException("update command exit status " + p.exitValue());
+				throw new RuntimeException(cmdName + " command exit status " + p.exitValue());
 			}
-		} catch (Exception e) {
-			throw new RuntimeException("Remove failed", e);
+		} catch (IOException|InterruptedException e) {
+			throw new RuntimeException(cmdName + " failed", e);
 		}
 	}
 }
