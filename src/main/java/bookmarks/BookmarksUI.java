@@ -19,6 +19,7 @@ public class BookmarksUI {
 	public static final String EMPTY_BOOKMARKS_LIST_MESSAGE = "Select a topic to view bookmarked articles. Use Help menu for help.";
 	static Desktop desktop;
 	static BookmarksUI instance;
+	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
 
 	public static void main(String[] args) {
 
@@ -349,8 +350,7 @@ public class BookmarksUI {
 		bookmarksPopup.add(miCopyLinkText);
 		bookmarkJList.setComponentPopupMenu(bookmarksPopup);
 
-		//jf.setSize(WIDTH + GUTTER, HEIGHT);
-		jf.pack();
+		jf.setSize(WIDTH, HEIGHT);
 		jf.setLocation(50, 50);
 	}
 
