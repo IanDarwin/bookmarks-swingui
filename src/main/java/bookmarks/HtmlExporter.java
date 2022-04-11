@@ -1,8 +1,16 @@
 package bookmarks;
 
 import java.io.*;
+import java.util.*;
 
 class HtmlExporter implements Exporter {
+
+	public static void main(String[] args) throws Exception {
+		String file = "bookmarks.html";
+		List<Topic> topicList = new ArrayList<>();
+		Dao dao = new ShellScriptDao(topicList);
+		new HtmlExporter().exportAll(dao, new FileWriter(file));
+	}
 
 	@Override
 	public void exportAll(Dao dao, Writer out) {
@@ -31,5 +39,6 @@ class HtmlExporter implements Exporter {
 				</body>
 				</html>
 				""");
+		pout.flush();
 	}
 }
