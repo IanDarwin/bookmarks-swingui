@@ -43,7 +43,7 @@ public class BookmarksUI {
 
 	// View
 	private final JFrame jf = new JFrame("Bookmarks");
-	private final JLabel status = new JLabel();
+	private final JTextField status = new JTextField();
 	JList<Topic> topicsJList = new JList<>((Vector<Topic>)topicList);
 	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>)bookmarksList);
 

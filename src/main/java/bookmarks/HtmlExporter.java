@@ -1,6 +1,7 @@
 package bookmarks;
 
 import java.io.*;
+import java.time.LocalDate;
 import java.util.*;
 
 class HtmlExporter implements Exporter {
@@ -34,11 +35,12 @@ class HtmlExporter implements Exporter {
 				pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url(), bm.title());
 			}
 		}
-		pout.println("""
+		pout.printf("""
 				</ul>
+				<h6>Last updated %s</h6>
 				</body>
 				</html>
-				""");
+				""", LocalDate.now());
 		pout.flush();
 	}
 }

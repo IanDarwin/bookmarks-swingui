@@ -33,6 +33,11 @@ public class MockDao implements Dao {
         return null;
     }
 
+	@Override
+	public List<Bookmark> findText(String searchText) {
+		return List.of(new Bookmark(0, null, "Mock Bookmark!", "https://no.such.website.com/"));
+	}
+
     @Override
     public void addBookmark(Bookmark nb) {
         bookmarksList.add(nb);
