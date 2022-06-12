@@ -4,10 +4,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseMotionAdapter;
+import java.awt.event.*;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileWriter;
@@ -349,6 +346,14 @@ public class BookmarksUI {
 		});
 		bookmarksPopup.add(miCopyLinkText);
 		bookmarkJList.setComponentPopupMenu(bookmarksPopup);
+
+		/* If network changes while starting, it's blank. Just iconify/open to update */
+		jf.addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowDeiconified(WindowEvent e) {
+				redisplayTopicsList();
+			}
+		});
 
 		jf.setSize(WIDTH, HEIGHT);
 		jf.setLocation(50, 50);
