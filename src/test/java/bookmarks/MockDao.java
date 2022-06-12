@@ -1,5 +1,6 @@
 package bookmarks;
 
+import java.awt.print.Book;
 import java.util.*;
 
 public class MockDao implements Dao {
@@ -30,7 +31,12 @@ public class MockDao implements Dao {
 
     @Override
     public List<Bookmark> bookmarks(String topic) {
-        return null;
+        List<Bookmark> ret = new ArrayList<>();
+        for (Bookmark b : bookmarksList) {
+            if (b.topic().name().equals(topic))
+                ret.add(b);
+        }
+        return ret;
     }
 
 	@Override

@@ -3,14 +3,19 @@ package bookmarks;
 import java.io.*;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.logging.Logger;
 
 class HtmlExporter implements Exporter {
 
+	final static Logger log = Logger.getLogger("bookmarks");
+
 	public static void main(String[] args) throws Exception {
 		String file = "bookmarks.html";
+		log.info("Writing bookmarks to " + file);
 		List<Topic> topicList = new ArrayList<>();
 		Dao dao = new ShellScriptDao(topicList);
 		new HtmlExporter().exportAll(dao, new FileWriter(file));
+		log.info("Done");
 	}
 
 	@Override
@@ -27,9 +32,10 @@ class HtmlExporter implements Exporter {
 				<body>
 				<ul>
 				""");
+		printNavigator(pout);
 		for (Topic t : topics) {
-			System.out.println(t.description());
-			pout.printf("<li><h1>%s</h1>\n", t.description());
+			log.info(t.description());
+			pout.printf("<li><a name='%c'/><h1>%s</h1>\n", t.description().charAt(0), t.description());
 			var bml = dao.bookmarks(t.name());
 			for (Bookmark bm : bml) {
 				pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url(), bm.title());
@@ -42,5 +48,13 @@ class HtmlExporter implements Exporter {
 				</html>
 				""", LocalDate.now());
 		pout.flush();
+	}
+
+	private void printNavigator(PrintWriter pout) {
+		pout.println("<p>");
+		for (char ch = 'A'; ch <= 'Z'; ch++) {
+			pout.printf("<a href='#%c'>%c</a> ", ch, ch);
+		}
+		pout.println("</p>");
 	}
 }
