@@ -14,9 +14,12 @@ A better implementation of the DAO interface will be written for use with the RE
 
 == TODO:
 
+	Export/HTML:
+		Letter nav
+		Bit o' Style
 	UI:
 	    Need "indefinite progress" indicator for long tasks (export, ...)
 		Sizing of two BorderLayout areas should work better.
-	Multi-user access with authentication.
 	Longer term:
+		Multi-user access with authentication.
 		Browser plugin
