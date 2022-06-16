@@ -14,10 +14,12 @@ public class HtmlExportTest {
     private Writer out;
     private final Topic aTopic = new Topic(0, "NoTopic", "Random topic");
     private final String aBookmarkTitle = "Mumble";
+	private final String mockURL = "http://no.such.file";
+
     private Bookmark aBookmark = new Bookmark(0,
             aTopic,
             aBookmarkTitle,
-            "http://no.such.file");;
+            mockURL);
 
     @BeforeEach
     public void setup() {
@@ -31,8 +33,8 @@ public class HtmlExportTest {
         dao.addBookmark(aBookmark);
         new HtmlExporter().exportAll(dao, out);
         String result = out.toString();
-        System.out.println("result = " + result);
+        // System.out.println("result = " + result);
         assertTrue(result.contains("<li><a name='R'/><h1>Random topic</h1>"));
-        assertTrue(result.contains("<dt><a href='http://no.such.file'>Mumble</a></dt>"));
+        assertTrue(result.contains("<dt><a href='" + mockURL + "'>Mumble</a></dt>"));
     }
 }
