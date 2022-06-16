@@ -5,10 +5,9 @@ import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileWriter;
+import java.io.*;
 import java.util.List;
+import java.util.Properties;
 import java.util.Vector;
 
 public class BookmarksUI {
@@ -17,6 +16,20 @@ public class BookmarksUI {
 	static Desktop desktop;
 	static BookmarksUI instance;
 	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
+	static Properties appProperties;
+
+	static {
+		appProperties = new Properties();
+		InputStream is = BookmarksUI.class.getResourceAsStream("/application.properties");
+		if (is == null) {
+			throw new ExceptionInInitializerError("Could not find props file");
+		}
+		try {
+			appProperties.load(is);
+		} catch (IOException e) {
+			throw new ExceptionInInitializerError("Could not read props file");
+		}
+	}
 
 	public static void main(String[] args) {
 
@@ -29,7 +42,7 @@ public class BookmarksUI {
 			}
 
 			instance = new BookmarksUI();
-			instance.setVisible(true);
+			instance.jf.setVisible(true);
 		});
 	}
 
@@ -152,6 +165,9 @@ public class BookmarksUI {
 				return;
 			}
 			Topic topic = ((Topic) bmEditPanel.jComboBox.getSelectedItem());
+			if (topic == null) {
+				return;
+			}
 			Bookmark bm = new Bookmark(0, topic, bmEditPanel.textTF.getText(), bmEditPanel.urlTF.getText());
 			try {
 				dao.addBookmark(bm);
@@ -172,7 +188,7 @@ public class BookmarksUI {
 		miAddBookmark.addActionListener(addBookmark);
 
 		ActionListener addTopic = e -> {
-			var topixEditPanel = new TopicsEditPanel(topicList);
+			var topixEditPanel = new TopicsEditPanel();
 			int result = JOptionPane.showConfirmDialog(jf,
 					topixEditPanel, "Add Topic", JOptionPane.OK_CANCEL_OPTION);
 			if (result != JOptionPane.OK_OPTION) {
@@ -197,12 +213,12 @@ public class BookmarksUI {
 		JMenuItem miAbout = new JMenuItem("About...");
 		helpMenu.add(miAbout);
 		miAbout.addActionListener(e -> JOptionPane.showMessageDialog(jf,
-			"""
-			Bookmarks Application v0.0.1.
-			Several menu actions not implemented yet!
-		"""));
+			String.format("""
+			Bookmarks Application %s.
+			A few menu actions not implemented yet.
+		""", appProperties.getProperty("version"))));
 
-		// Set up Drag-n-drop to move t bookmark to a new topic
+		// Set up Drag-n-drop to move a bookmark to a new topic
 		bookmarkJList.setDragEnabled(true);
 
 		topicsJList.setDropMode(DropMode.ON);
@@ -242,7 +258,7 @@ public class BookmarksUI {
 
 		JMenuItem editTopic = new JMenuItem("Edit Topic...");
 		editTopic.addActionListener(e -> {
-			var topixEditPanel = new TopicsEditPanel(topicList);
+			var topixEditPanel = new TopicsEditPanel();
 			int ix = topicsJList.getSelectedIndex();
 			var topic = topicList.get(ix);
 			topixEditPanel.keyTF.setText(topic.name());
@@ -388,7 +404,7 @@ public class BookmarksUI {
 		
 		JTextField keyTF;
 		JTextField textTF;
-		TopicsEditPanel(List<Topic> topicList) {
+		TopicsEditPanel() {
 			add(new JLabel("Key:"));
 			keyTF = new JTextField(20);
 			add(keyTF);
@@ -449,9 +465,5 @@ public class BookmarksUI {
 				return false;
 			}
 		}
-	}
-
-	private void setVisible(boolean vis) {
-		jf.setVisible(vis);
 	}
 }
