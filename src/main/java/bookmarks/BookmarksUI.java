@@ -60,6 +60,9 @@ public class BookmarksUI {
 	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		JPanel mainPanel = new JPanel();
+		mainPanel.setLayout(new GridLayout(1, 2));
+		jf.add(BorderLayout.CENTER, mainPanel);
 
 		// Controllers
 		JMenuBar bar = new JMenuBar();
@@ -226,7 +229,7 @@ public class BookmarksUI {
 
 		topicsJList.setBackground(Color.PINK);
 		JScrollPane topicsScroll = new JScrollPane(topicsJList);
-		jf.add(BorderLayout.WEST, topicsScroll);
+		mainPanel.add(topicsScroll);
 		redisplayTopicsList();
 		
 		topicsJList.addListSelectionListener(e-> {
@@ -285,7 +288,7 @@ public class BookmarksUI {
 
 		bookmarksList.add(new Bookmark(0, null, EMPTY_BOOKMARKS_LIST_MESSAGE, null));
 		bookmarkJList.setBackground(Color.CYAN);
-		jf.add(BorderLayout.EAST, new JScrollPane(bookmarkJList));
+		mainPanel.add(new JScrollPane(bookmarkJList));
 		bookmarkJList.addListSelectionListener(evt-> {
 			if (evt.getValueIsAdjusting())
 				// Avoid doing the update twice
