@@ -17,6 +17,8 @@ public class BookmarksUI {
 	static BookmarksUI instance;
 	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
 	static Properties appProperties;
+	private final JProgressBar progressBar;
+	private final JDialog progressDialog;
 
 	static {
 		appProperties = new Properties();
@@ -63,6 +65,14 @@ public class BookmarksUI {
 		JPanel mainPanel = new JPanel();
 		mainPanel.setLayout(new GridLayout(1, 2));
 		jf.add(BorderLayout.CENTER, mainPanel);
+
+		progressBar = new JProgressBar(JProgressBar.HORIZONTAL);
+		progressBar.setIndeterminate(true);
+		progressDialog = new JDialog(jf, "Loading...");
+		progressDialog.setLayout(new FlowLayout(FlowLayout.LEFT));
+		progressDialog.add(progressBar);
+		progressDialog.setSize(300, 100);
+		progressDialog.setLocation(300, 200);
 
 		// Controllers
 		JMenuBar bar = new JMenuBar();
@@ -349,6 +359,28 @@ public class BookmarksUI {
 		jf.setSize(WIDTH, HEIGHT);
 		jf.setLocation(50, 50);
 	}
+	// End of crazy-long GUI constructor
+
+	/** Progress Meter stuff */
+	void startIndefiniteProgressBar() {
+		new SwingWorker() {
+			@Override
+			protected Object doInBackground() throws Exception {
+				progressDialog.setVisible(true);
+				return null;
+			}
+			@Override
+			protected void done() {
+				super.done();
+			}
+		}.execute();
+	}
+
+	void stopIndefiniteProgressBar() {
+		progressDialog.setVisible(false);
+	}
+
+	// More Actions
 
 	ActionListener searchAction = e -> {
 		String searchKW = JOptionPane.showInputDialog(jf, "Search for:");
@@ -357,9 +389,10 @@ public class BookmarksUI {
 		}
 		List<Bookmark> result = dao.findText(searchKW);
 		bookmarksList.clear();
-		// XXX indefiniteProgressBar
+		startIndefiniteProgressBar();
 		bookmarksList.addAll(result);
 		bookmarkJList.updateUI();
+		stopIndefiniteProgressBar();
 	};
 
 	ActionListener editBookmarkAction = e -> {
@@ -390,16 +423,18 @@ public class BookmarksUI {
 
 	void redisplayTopicsList() {
 		topicList.clear();
-		// XXX indefiniteProgressBar
+		startIndefiniteProgressBar();
 		topicList.addAll(dao.topics());
 		topicsJList.updateUI();
+		stopIndefiniteProgressBar();
 	}
 
 	void redisplayBookmarksList(Topic topic) {
 		bookmarksList.clear();
-		// XXX indefiniteProgressBar
+		startIndefiniteProgressBar();
 		bookmarksList.addAll(dao.bookmarks(topic.name()));
 		bookmarkJList.updateUI();
+		stopIndefiniteProgressBar();
 	}
 
 	Bookmark bookmarkNameToBookmark(String title) {
