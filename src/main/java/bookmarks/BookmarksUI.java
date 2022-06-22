@@ -134,21 +134,12 @@ public class BookmarksUI {
 		fileMenu.add(miExitApp);
 		miExitApp.addActionListener(e -> System.exit(0));
 
-
 		JMenu editMenu = new JMenu("Edit");
 		bar.add(editMenu);
 
 		JMenuItem miSearch = new JMenuItem("Find...");
 		editMenu.add(miSearch);
-		miSearch.addActionListener(e -> {
-			String searchKW = JOptionPane.showInputDialog(jf, "Search for:");
-			List<Bookmark> result = dao.findText(searchKW);
-			// XXX void redisplayTopicsList(); - should accept the list
-				bookmarksList.clear();
-				// XXX indefiniteProgressBar
-				bookmarksList.addAll(result);
-				bookmarkJList.updateUI();
-		});
+		miSearch.addActionListener(searchAction);
 
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
@@ -309,31 +300,7 @@ public class BookmarksUI {
 
 		JPopupMenu bookmarksPopup = new JPopupMenu("Bookmarks");
 		JMenuItem editBookmark = new JMenuItem("Edit...");
-		editBookmark.addActionListener(e->{
-			var bmEditPanel = new BookmarkEditPanel(topicList);
-			int ix = bookmarkJList.getSelectedIndex();
-			var bookmark = bookmarksList.get(ix);
-			if (bookmark.topic() == null) {
-				JOptionPane.showMessageDialog(jf, "bookmark has no topic(): " + bookmark);
-				return;
-			}
-			bmEditPanel.jComboBox.setSelectedItem(bookmark.topic());
-			bmEditPanel.textTF.setText(bookmark.title());
-			bmEditPanel.urlTF.setText(bookmark.url());
-
-			int result = JOptionPane.showConfirmDialog(jf,
-				bmEditPanel, "Edit Bookmark", JOptionPane.OK_CANCEL_OPTION);
-			if (result != JOptionPane.OK_OPTION) {
-				return;
-			}
-			Topic topic = ((Topic)bmEditPanel.jComboBox.getSelectedItem());
-			if (topic == null) {
-				topic = bookmark.topic();
-			}
-			Bookmark bm = bookmark.with(topic, bmEditPanel.textTF.getText(), bmEditPanel.urlTF.getText());
-			dao.updateBookmark(bm);
-			redisplayBookmarksList(topic);
-		});
+		editBookmark.addActionListener(editBookmarkAction);
 		bookmarksPopup.add(editBookmark);
 
 		JMenuItem removeBookmark = new JMenuItem("Remove Bookmark");
@@ -374,9 +341,52 @@ public class BookmarksUI {
 			}
 		});
 
+		// Global keyboard shortcuts
+		jf.getRootPane().registerKeyboardAction(searchAction,
+				KeyStroke.getKeyStroke(KeyEvent.VK_F, KeyEvent.CTRL_MASK),
+				JComponent.WHEN_IN_FOCUSED_WINDOW);
+
 		jf.setSize(WIDTH, HEIGHT);
 		jf.setLocation(50, 50);
 	}
+
+	ActionListener searchAction = e -> {
+		String searchKW = JOptionPane.showInputDialog(jf, "Search for:");
+		if (searchKW.isBlank()) {
+			return;
+		}
+		List<Bookmark> result = dao.findText(searchKW);
+		bookmarksList.clear();
+		// XXX indefiniteProgressBar
+		bookmarksList.addAll(result);
+		bookmarkJList.updateUI();
+	};
+
+	ActionListener editBookmarkAction = e -> {
+		var bmEditPanel = new BookmarkEditPanel(topicList);
+		int ix = bookmarkJList.getSelectedIndex();
+		var bookmark = bookmarksList.get(ix);
+		if (bookmark.topic() == null) {
+			JOptionPane.showMessageDialog(jf, "bookmark has no topic(): " + bookmark);
+			return;
+		}
+		bmEditPanel.jComboBox.setSelectedItem(bookmark.topic());
+		bmEditPanel.textTF.setText(bookmark.title());
+		bmEditPanel.urlTF.setText(bookmark.url());
+
+		int result = JOptionPane.showConfirmDialog(jf,
+				bmEditPanel, "Edit Bookmark", JOptionPane.OK_CANCEL_OPTION);
+		if (result != JOptionPane.OK_OPTION) {
+			return;
+		}
+		Topic topic = ((Topic)bmEditPanel.jComboBox.getSelectedItem());
+		if (topic == null) {
+			topic = bookmark.topic();
+		}
+		Bookmark bm = bookmark.with(topic, bmEditPanel.textTF.getText(), bmEditPanel.urlTF.getText());
+		dao.updateBookmark(bm);
+		redisplayBookmarksList(topic);
+	};
 
 	void redisplayTopicsList() {
 		topicList.clear();
