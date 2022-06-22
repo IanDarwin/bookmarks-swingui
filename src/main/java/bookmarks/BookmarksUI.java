@@ -68,11 +68,11 @@ public class BookmarksUI {
 
 		progressBar = new JProgressBar(JProgressBar.HORIZONTAL);
 		progressBar.setIndeterminate(true);
-		progressDialog = new JDialog(jf, "Loading...");
-		progressDialog.setLayout(new FlowLayout(FlowLayout.LEFT));
+		JOptionPane pane = new JOptionPane();
+		pane.add(progressBar);
+		progressDialog = pane.createDialog(jf, "Loading...");
 		progressDialog.add(progressBar);
 		progressDialog.setSize(300, 100);
-		progressDialog.setLocation(300, 200);
 
 		// Controllers
 		JMenuBar bar = new JMenuBar();
