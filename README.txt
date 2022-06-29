@@ -11,6 +11,7 @@ All access to data is via an implementation of the DAO interface.
 This version of the DAO Works by running a shell script that accesses the database
 
 A better implementation of the DAO interface will be written for use with the REST API
+	Waiting for postgREST setup as a sample API
 
 == TODO:
 
@@ -18,8 +19,8 @@ A better implementation of the DAO interface will be written for use with the RE
 		Letter nav
 		Bit o' Style
 	UI:
-	    Need "indefinite progress" indicator for long tasks (export, ...)
-		Sizing of two BorderLayout areas should work better.
+	    "indefinite progress" indicator for bg tasks needs to run
+	Settings: login
+		Multi-user access with authentication. OAUTH2 presumably.
 	Longer term:
-		Multi-user access with authentication.
-		Browser plugin
+		Browser plugin?
