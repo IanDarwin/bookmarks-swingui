@@ -70,7 +70,7 @@ public class BookmarksUI {
 		progressBar.setIndeterminate(true);
 		JOptionPane pane = new JOptionPane();
 		pane.add(progressBar);
-		progressDialog = pane.createDialog(jf, "Loading...");
+		progressDialog = pane.createDialog(jf, "Loading Bookmarks...");
 		progressDialog.add(progressBar);
 		progressDialog.setSize(300, 100);
 
