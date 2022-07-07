@@ -1,3 +1,6 @@
+run:
+	mvn compile exec:java
+
 install:
 	mvn package install assembly:single
 	cp target/*with-dep*.jar ~/lib
