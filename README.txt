@@ -15,12 +15,11 @@ A better implementation of the DAO interface will be written for use with the RE
 
 == TODO:
 
-	Export/HTML:
-		Letter nav
-		Bit o' Style
 	UI:
-	    "indefinite progress" indicator for bg tasks needs to run
+	    "indefinite progress" indicator for bg tasks doesn't run - prob. threading issue
 	Settings: login
 		Multi-user access with authentication. OAUTH2 presumably.
-	Longer term:
-		Browser plugin?
+
+== Longer term TODO
+
+	Browser plugin?
