@@ -159,8 +159,8 @@ public class BookmarksUI {
 
 		ActionListener addBookmark = e -> {
 			BookmarkEditPanel bmEditPanel = new BookmarkEditPanel(topicList);
-			// Only invoked from menubar menu or from topics list popup
-			if (((JComponent)e.getSource()).getParent() instanceof JPopupMenu) {
+			// May or may not have selected topic available
+			if (topicsJList.getSelectedIndex() >= 0) {
 				bmEditPanel.jComboBox.setSelectedIndex(topicsJList.getSelectedIndex());
 			} else {
 				bmEditPanel.jComboBox.setSelectedIndex(-1);
@@ -357,6 +357,9 @@ public class BookmarksUI {
 		// Global keyboard shortcuts
 		jf.getRootPane().registerKeyboardAction(searchAction,
 				KeyStroke.getKeyStroke(KeyEvent.VK_F, KeyEvent.CTRL_MASK),
+				JComponent.WHEN_IN_FOCUSED_WINDOW);
+		jf.getRootPane().registerKeyboardAction(addBookmark,
+				KeyStroke.getKeyStroke(KeyEvent.VK_N, KeyEvent.CTRL_MASK),
 				JComponent.WHEN_IN_FOCUSED_WINDOW);
 
 		jf.setSize(WIDTH, HEIGHT);
