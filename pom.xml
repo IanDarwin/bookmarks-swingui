@@ -92,7 +92,6 @@
 				</configuration>
 			</plugin>
 
-
 			<!-- Uber-jar: use 'mvn package assembly:single' to get 
 			 *** the runnable jar created in 'target'
 			 -->

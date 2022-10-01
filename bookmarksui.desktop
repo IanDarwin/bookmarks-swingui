@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Categories=Internet
+Name=bookmarksui
+GenericName=Bookmarks Viewer
+Exec=bookmarksui %F
+Icon=bookmarksui

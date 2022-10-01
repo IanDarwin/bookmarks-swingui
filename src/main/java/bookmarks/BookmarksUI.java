@@ -6,6 +6,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
 import java.io.*;
+import java.net.URL;
 import java.util.List;
 import java.util.Properties;
 import java.util.Vector;
@@ -62,6 +63,8 @@ public class BookmarksUI {
 	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		final Image iconImage = getImage("/images/logo.png");
+		jf.setIconImage(iconImage);
 		JPanel mainPanel = new JPanel();
 		mainPanel.setLayout(new GridLayout(1, 2));
 		jf.add(BorderLayout.CENTER, mainPanel);
@@ -70,7 +73,7 @@ public class BookmarksUI {
 		progressBar.setIndeterminate(true);
 		JOptionPane pane = new JOptionPane();
 		pane.add(progressBar);
-		progressDialog = pane.createDialog(jf, "Loading...");
+		progressDialog = pane.createDialog(jf, "Loading Bookmarks...");
 		progressDialog.add(progressBar);
 		progressDialog.setSize(300, 100);
 
@@ -156,8 +159,8 @@ public class BookmarksUI {
 
 		ActionListener addBookmark = e -> {
 			BookmarkEditPanel bmEditPanel = new BookmarkEditPanel(topicList);
-			// Only invoked from menubar menu or from topics list popup
-			if (((JComponent)e.getSource()).getParent() instanceof JPopupMenu) {
+			// May or may not have selected topic available
+			if (topicsJList.getSelectedIndex() >= 0) {
 				bmEditPanel.jComboBox.setSelectedIndex(topicsJList.getSelectedIndex());
 			} else {
 				bmEditPanel.jComboBox.setSelectedIndex(-1);
@@ -355,11 +358,24 @@ public class BookmarksUI {
 		jf.getRootPane().registerKeyboardAction(searchAction,
 				KeyStroke.getKeyStroke(KeyEvent.VK_F, KeyEvent.CTRL_MASK),
 				JComponent.WHEN_IN_FOCUSED_WINDOW);
+		jf.getRootPane().registerKeyboardAction(addBookmark,
+				KeyStroke.getKeyStroke(KeyEvent.VK_N, KeyEvent.CTRL_MASK),
+				JComponent.WHEN_IN_FOCUSED_WINDOW);
 
 		jf.setSize(WIDTH, HEIGHT);
 		jf.setLocation(50, 50);
 	}
 	// End of crazy-long GUI constructor
+
+	/** Load an icon image */
+	private Image getImage(String imgName) {
+		URL imageURL = getClass().getResource(imgName);
+
+		if (imageURL == null) {
+			throw new IllegalArgumentException("No image: " + imgName);
+		}
+		return Toolkit.getDefaultToolkit().getImage(imageURL);
+	}
 
 	/** Progress Meter stuff */
 	void startIndefiniteProgressBar() {
