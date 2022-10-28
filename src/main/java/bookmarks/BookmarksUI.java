@@ -8,6 +8,7 @@ import java.awt.event.*;
 import java.io.*;
 import java.net.URL;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Vector;
 
@@ -132,7 +133,7 @@ public class BookmarksUI {
 					System.out.println("You chose a " +
 							(file.isFile() ? "file" : "directory") +
 							" named: " + file.getPath());
-					new HtmlExporter().exportAll(dao, new FileWriter(file));
+					new HtmlExporter().exportTopics(dao, new FileWriter(file), Optional.empty());
 				} else {
 					System.out.println("You did not choose a filesystem object.");
 				}

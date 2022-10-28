@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.CharArrayWriter;
 import java.io.Writer;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,7 +32,7 @@ public class HtmlExportTest {
     public void testExport() {
         dao.addTopic(aTopic);
         dao.addBookmark(aBookmark);
-        new HtmlExporter().exportAll(dao, out);
+        new HtmlExporter().exportTopics(dao, out, Optional.empty());
         String result = out.toString();
         // System.out.println("result = " + result);
         assertTrue(result.contains("<li><a name='R'/><h1>Random topic</h1>"));

@@ -14,12 +14,25 @@ class HtmlExporter implements Exporter {
 		log.info("Writing bookmarks to " + file);
 		List<Topic> topicList = new ArrayList<>();
 		Dao dao = new ShellScriptDao(topicList);
-		new HtmlExporter().exportAll(dao, new FileWriter(file));
+		var topics = dao.topics();
+		HtmlExporter exporter = new HtmlExporter();
+		Optional<Topic> topicOptional = Optional.empty();
+		if (args.length == 1) {
+			log.info("Args[0] = " + args[0]);
+			for (Topic t : topics) {
+				if (t.name().equals(args[0])) {
+					topicOptional = Optional.of(t);
+					break;
+				}
+			}
+		}
+		log.info("Starting, with topicOptional = " + topicOptional);
+		exporter.exportTopics(dao, new FileWriter(file), topicOptional);
 		log.info("Done");
 	}
 
 	@Override
-	public void exportAll(Dao dao, Writer out) {
+	public void exportTopics(Dao dao, Writer out, Optional<Topic> topic) {
 		var pout = new PrintWriter(out);
 		var topics = dao.topics();
 		pout.println("""
@@ -32,22 +45,30 @@ class HtmlExporter implements Exporter {
 				<body>
 				<ul>
 				""");
-		printNavigator(pout);
-		for (Topic t : topics) {
-			log.info(t.description());
-			pout.printf("<li><a name='%c'/><h1>%s</h1>\n", t.description().charAt(0), t.description());
-			var bml = dao.bookmarks(t.name());
-			for (Bookmark bm : bml) {
-				pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url(), bm.title());
+		if (topic.isPresent()) {
+			exportTopic(dao, pout, topic.get());
+		} else {
+			printNavigator(pout);
+			pout.printf("<h6>Last updated %s</h6>", LocalDate.now());
+			for (Topic t : topics) {
+				exportTopic(dao, pout, t);
 			}
 		}
 		pout.printf("""
 				</ul>
-				<h6>Last updated %s</h6>
 				</body>
 				</html>
-				""", LocalDate.now());
+				""");
 		pout.flush();
+	}
+
+	private void exportTopic(Dao dao, PrintWriter pout, Topic t) {
+		log.info(t.description());
+		pout.printf("<li><a name='%c'/><h1>%s</h1>\n", t.description().charAt(0), t.description());
+		var bml = dao.bookmarks(t.name());
+		for (Bookmark bm : bml) {
+			pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url(), bm.title());
+		}
 	}
 
 	private void printNavigator(PrintWriter pout) {
