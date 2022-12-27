@@ -5,11 +5,8 @@ install:
 	mvn package install assembly:single
 	cp target/*with-dep*.jar ~/lib
 
-export-bookmarks: install
-	java -cp target/*with-dep*.jar bookmarks.HtmlExporter
-
 run-exporter: install
-	PATH=$PATH:~ian/scripts java -cp target/*with-dep*.jar bookmarks.HtmlExporter
+	java -cp target/*with-dep*.jar bookmarks.HtmlExporter
 	cp bookmarks.html ~/pvt/
 
 export: run-exporter
