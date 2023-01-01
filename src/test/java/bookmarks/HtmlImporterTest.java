@@ -18,7 +18,7 @@ public class HtmlImporterTest {
 
 	@Test
 	public void verifyMockDaoOnTopic() {
-		Topic topic = new Topic(0, "abc", "Alphabetology");
+		Topic topic = new Topic("abc", "Alphabetology");
 		dao.addTopic(topic);
 		assertEquals(1, ((MockDao)dao).getTopicList().size(), "Add topic works");
 		dao.removeTopic(topic);

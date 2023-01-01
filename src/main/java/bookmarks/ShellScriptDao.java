@@ -33,10 +33,10 @@ public class ShellScriptDao implements Dao {
 			String line;
 			while ((line = is.readLine()) != null) {
 				String[] split = line.split("\\|");
-				if (split.length != 3) {
+				if (split.length != 2) {
 					continue;	 // skip headers, footers
 				}
-				ret.add(new Topic(Integer.parseInt(split[0].trim()), split[1].trim(), split[2].trim()));
+				ret.add(new Topic(split[0].trim(), split[1].trim()));
 			}
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
@@ -59,14 +59,14 @@ public class ShellScriptDao implements Dao {
 			throw new IllegalArgumentException("Unsanitary database input");
 
 		var psqlCmd = String.format(
-				"psql -d bookmarks -c \"update topic set name='%s', description='%s' where id = %d;\"",
-				revised.name(), revised.description(), revised.id());
+				"psql -d bookmarks -c \"update topic set name='%s', description='%s' where name = '%s';\"",
+				revised.name(), revised.description(), revised.name());
 		// System.out.println("Update: " + psqlCmd);
 		processSql(psqlCmd, "update topic");
 	}
 
 	public void removeTopic(Topic rmt) {
-		var psqlCmd = String.format("psql -d bookmarks -c 'delete from topic where id = %d;'", rmt.id());
+		var psqlCmd = String.format("psql -d bookmarks -c 'delete from topic where id = '%s';'", rmt.name());
 		processSql(psqlCmd, "remove topic");
 	}
 
@@ -97,10 +97,10 @@ public class ShellScriptDao implements Dao {
 			processStdoutToList(p, ret, (line, list) -> {
 				String[] split = line.split("\\|");
 				if (split.length == 4) {
-					var topicId = Integer.parseInt(split[1].trim());
+					var topicId = split[1].trim();
 					Topic topic = null;
 					for (Topic tt : topicList) {
-						if (topicId == tt.id()) {
+						if (topicId.equals(tt.name())) {
 							topic = tt;
 							break;
 						}

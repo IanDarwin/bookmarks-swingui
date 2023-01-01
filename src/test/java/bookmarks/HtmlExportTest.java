@@ -13,7 +13,7 @@ public class HtmlExportTest {
 
     private MockDao dao;
     private Writer out;
-    private final Topic aTopic = new Topic(0, "NoTopic", "Random topic");
+    private final Topic aTopic = new Topic("NoTopic", "Random topic");
     private final String aBookmarkTitle = "Mumble";
 	private final String mockURL = "http://no.such.file";
 

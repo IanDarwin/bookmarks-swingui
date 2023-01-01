@@ -202,7 +202,7 @@ public class BookmarksUI {
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic newTopic = new Topic(0, topixEditPanel.keyTF.getText(), topixEditPanel.textTF.getText());
+			Topic newTopic = new Topic(topixEditPanel.keyTF.getText(), topixEditPanel.textTF.getText());
 			dao.addTopic(newTopic);
 			redisplayTopicsList();
 		};

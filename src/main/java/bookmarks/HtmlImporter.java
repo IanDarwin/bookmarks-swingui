@@ -34,7 +34,7 @@ public class HtmlImporter implements Importer {
 					case "h3":
 						if (text.startsWith("place:"))
 							break;
-						currTopic = new Topic(0, text, text);
+						currTopic = new Topic(text, text);
 						System.out.println("Topic " + currTopic);
 						for (Topic tx : dao.topics()) {
 							if (tx.description().equals(text)) {
