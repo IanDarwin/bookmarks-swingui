@@ -23,6 +23,7 @@ public class ShellScriptDao implements Dao {
 		throw new IllegalStateException("topicNameToTopic: no match for " + topicName);
 	}
 
+	//
 	public List<Topic> topics() {
 		List<Topic> ret = new ArrayList<>();
 		try {
@@ -32,6 +33,12 @@ public class ShellScriptDao implements Dao {
 			is.readLine();	// line of ---+
 			String line;
 			while ((line = is.readLine()) != null) {
+				if (line.isEmpty()) {
+					continue;
+				}
+				if (line.matches("\\(\\d+ rows\\)")) {
+					continue;
+				}
 				String[] split = line.split("\\|");
 				if (split.length != 2) {
 					continue;	 // skip headers, footers
@@ -49,7 +56,7 @@ public class ShellScriptDao implements Dao {
 		if (!sanitary(nt.name()) || !sanitary(nt.description()))
 			throw new IllegalArgumentException("Unsanitary database input");
 		var psqlCmd = String.format(
-			"psql -d bookmarks -c \"insert into topic(name,description) values('%s', '%s');\"",
+			"psql -d bookmarks -c \"insert into topic(id,description) values('%s', '%s');\"",
 				nt.name(), nt.description());
 		processSql(psqlCmd, "add topic");
 	}
@@ -59,7 +66,7 @@ public class ShellScriptDao implements Dao {
 			throw new IllegalArgumentException("Unsanitary database input");
 
 		var psqlCmd = String.format(
-				"psql -d bookmarks -c \"update topic set name='%s', description='%s' where name = '%s';\"",
+				"psql -d bookmarks -c \"update topic set id='%s', description='%s' where name = '%s';\"",
 				revised.name(), revised.description(), revised.name());
 		// System.out.println("Update: " + psqlCmd);
 		processSql(psqlCmd, "update topic");
@@ -119,7 +126,7 @@ public class ShellScriptDao implements Dao {
 		return ret;
 	}
 
-	/** Common code for bookmars() and findText() */
+	/** Common code for bookmarks() and findText() */
 	private void processStdoutToList(Process p, List<Bookmark> ret, BiConsumer<String, List<Bookmark>> handler) throws IOException {
 		var is = new BufferedReader(new InputStreamReader(p.getInputStream()));
 		is.readLine();	// header
