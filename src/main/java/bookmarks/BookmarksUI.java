@@ -6,6 +6,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
 import java.io.*;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +20,6 @@ public class BookmarksUI {
 	static BookmarksUI instance;
 	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
 	static Properties appProperties;
-	private final JProgressBar progressBar;
 	private final JDialog progressDialog;
 
 	static {
@@ -70,7 +70,7 @@ public class BookmarksUI {
 		mainPanel.setLayout(new GridLayout(1, 2));
 		jf.add(BorderLayout.CENTER, mainPanel);
 
-		progressBar = new JProgressBar(JProgressBar.HORIZONTAL);
+		JProgressBar progressBar = new JProgressBar(JProgressBar.HORIZONTAL);
 		progressBar.setIndeterminate(true);
 		JOptionPane pane = new JOptionPane();
 		pane.add(progressBar);
@@ -90,6 +90,7 @@ public class BookmarksUI {
 				if (index == -1) {
 					return;
 				}
+				// bookmarkJList.setSelectedIndex(index);
 				Bookmark bookmark = bookmarksList.get(index);
 				showStatus(bookmark.url());
 			}
@@ -157,7 +158,6 @@ public class BookmarksUI {
 
 		JMenuItem miAddBookmark = new JMenuItem("Add Bookmark...");
 		editMenu.add(miAddBookmark);
-
 		ActionListener addBookmark = e -> {
 			BookmarkEditPanel bmEditPanel = new BookmarkEditPanel(topicList);
 			// May or may not have selected topic available
@@ -485,19 +485,48 @@ public class BookmarksUI {
 		JComboBox<Topic> jComboBox;
 		JTextField urlTF;
 		JTextField textTF;
+
 		BookmarkEditPanel(List<Topic> topicList) {
+			setLayout(new GridLayout(0, 1));
+			JPanel topPanel = new JPanel();
 			jComboBox = new JComboBox<>((Vector<Topic>)topicList);
-			add(jComboBox);
-			add(Box.createHorizontalStrut(15)); // spacer
-			add(new JLabel("URL:"));
+			topPanel.add(jComboBox);
+			topPanel.add(Box.createHorizontalStrut(15)); // spacer
+			topPanel.add(new JLabel("URL:"));
 			urlTF = new JTextField(20);
-			add(urlTF);
-			add(Box.createHorizontalStrut(15)); // spacer
-			add(new JLabel("Text:"));
+			topPanel.add(urlTF);
+			topPanel.add(Box.createHorizontalStrut(15)); // spacer
+			topPanel.add(new JLabel("Text:"));
 			textTF = new JTextField(20);
-			add(textTF);
+			topPanel.add(textTF);
+
+			var botPanel = new JPanel();
+			var autoFromURLButton = new JButton("Auto Text from URL");
+			botPanel.add(autoFromURLButton);
+			autoFromURLButton.addActionListener(e -> {
+				String urlText = urlTF.getText();
+				try {
+					textTF.setText(autoFromUrl(new URL(urlText)));
+				} catch (MalformedURLException ex) {
+					textTF.setText("Not a valid URL: " + urlText);
+				}
+			});
+
+			var autoFromPageButton = new JButton("Auto Text from Page");
+			autoFromPageButton.setEnabled(false);
+			botPanel.add(autoFromPageButton);
+
+			add(topPanel);
+			add(botPanel);
 			urlTF.requestFocusInWindow();
 		}
+	}
+
+	static String autoFromUrl(URL url) {
+		var path = url.getPath();
+		var rest = path.replaceAll("/.*/", "");
+		var words = rest.replaceAll("[-_]", " ");
+		return Character.toUpperCase(words.charAt(0)) + words.substring(1);
 	}
 
 	private class MyTransferHandler extends TransferHandler {
