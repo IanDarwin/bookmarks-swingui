@@ -16,6 +16,8 @@ import java.util.Vector;
 public class BookmarksUI {
 
 	public static final String EMPTY_BOOKMARKS_LIST_MESSAGE = "Select a topic to view bookmarked articles. Use Help menu for help.";
+	public static final String MESSAGE_NO_TITLE = "NoTitleFound";
+
 	static Desktop desktop;
 	static BookmarksUI instance;
 	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
@@ -34,6 +36,8 @@ public class BookmarksUI {
 			throw new ExceptionInInitializerError("Could not read props file");
 		}
 	}
+
+	private final String imgName = "/images/logo.png";
 
 	public static void main(String[] args) {
 
@@ -64,7 +68,7 @@ public class BookmarksUI {
 	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-		final Image iconImage = getImage("/images/logo.png");
+		final Image iconImage = getImage();
 		jf.setIconImage(iconImage);
 		JPanel mainPanel = new JPanel();
 		mainPanel.setLayout(new GridLayout(1, 2));
@@ -369,7 +373,7 @@ public class BookmarksUI {
 	// End of crazy-long GUI constructor
 
 	/** Load an icon image */
-	private Image getImage(String imgName) {
+	private Image getImage() {
 		URL imageURL = getClass().getResource(imgName);
 
 		if (imageURL == null) {
@@ -380,9 +384,9 @@ public class BookmarksUI {
 
 	/** Progress Meter stuff */
 	void startIndefiniteProgressBar() {
-		new SwingWorker() {
+		new SwingWorker<Void, Void>() {
 			@Override
-			protected Object doInBackground() throws Exception {
+			protected Void doInBackground() {
 				progressDialog.setVisible(true);
 				return null;
 			}
@@ -512,10 +516,15 @@ public class BookmarksUI {
 				}
 			});
 
-			var autoFromPageButton = new JButton("Auto Text from Page");
-			autoFromPageButton.setEnabled(false);
+			var autoFromPageButton = new JButton("Auto Text from Page <title>");
 			botPanel.add(autoFromPageButton);
-
+			autoFromPageButton.addActionListener(e -> {
+					String urlText = urlTF.getText();
+					try {textTF.setText(autoFromPageTitle(new URL(urlText)));
+					} catch (IOException ex) {
+						textTF.setText("Not a valid URL: " + urlText);
+					}
+			});
 			add(topPanel);
 			add(botPanel);
 			urlTF.requestFocusInWindow();
@@ -526,7 +535,22 @@ public class BookmarksUI {
 		var path = url.getPath();
 		var rest = path.replaceAll("/.*/", "");
 		var words = rest.replaceAll("[-_]", " ");
-		return Character.toUpperCase(words.charAt(0)) + words.substring(1);
+		return words.length() > 0 ?
+			Character.toUpperCase(words.charAt(0)) + words.substring(1) :
+			"";
+	}
+
+	static String autoFromPageTitle(URL url) throws IOException {
+		String pageText =
+				new String(url.openConnection().getInputStream().readAllBytes())
+						.replace('\n', ' ');
+		if (!pageText.contains("<title>") || !pageText.contains("</title>")) {
+			return MESSAGE_NO_TITLE;
+		}
+		String title = pageText
+				.replaceFirst(".*<title>", "")
+				.replaceAll("</title>.*", "");
+		return Character.toUpperCase(title.charAt(0)) + title.substring(1);
 	}
 
 	private class MyTransferHandler extends TransferHandler {

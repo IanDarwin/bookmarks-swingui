@@ -14,5 +14,23 @@ public class BookmarksUITest {
 		var expect = "Once upon a midnight dreary 12345";
 		assertEquals(expect, BookmarksUI.autoFromUrl(input));
 	}
+
+	@Test
+	void testAutoFromUrlNullInput() throws Exception {
+		assertEquals("", BookmarksUI.autoFromUrl(new URL("https://foo.com")));
+	}
+
+	@Test
+	void testAutoFromPageTitle() throws Exception {
+		assertEquals("This Site is Deployed",
+				BookmarksUI.autoFromPageTitle(new URL("https://darwinsys.com/deployed.html")));
+	}
+
+	@Test
+	void testAutoFromPageTitleNull() throws Exception {
+		assertEquals(BookmarksUI.MESSAGE_NO_TITLE,
+				BookmarksUI.autoFromPageTitle(new URL("https://darwinsys.com/robots.txt")));
+
+	}
 }
 	
