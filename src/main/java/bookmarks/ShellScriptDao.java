@@ -48,7 +48,7 @@ public class ShellScriptDao implements Dao {
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
 		}
-		Collections.sort(ret, (t1,t2)->t1.description().compareToIgnoreCase(t2.description()));
+		ret.sort((t1,t2)->t1.description().compareToIgnoreCase(t2.description()));
 		return topicList = ret;
 	}
 
@@ -89,10 +89,13 @@ public class ShellScriptDao implements Dao {
 						topic, split[1].trim(), split[2].trim()));
 				}
 			});
+			p.waitFor();
 		} catch (IOException e) {
 			throw new RuntimeException("IO Error", e);
+		} catch (InterruptedException e) {
+			throw new RuntimeException(e);
 		}
-		Collections.sort(ret, (t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
+		ret.sort((t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
 		return ret;
 	}
 
@@ -119,10 +122,11 @@ public class ShellScriptDao implements Dao {
 						split[2].trim(), split[3].trim()));
 				}
 			});
-		} catch (IOException e) {
+			p.waitFor();
+		} catch (IOException | InterruptedException e) {
 			throw new RuntimeException("IO Error", e);
 		}
-		Collections.sort(ret, (t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
+		ret.sort((t1,t2)->t1.title().compareToIgnoreCase(t2.title()));
 		return ret;
 	}
 
@@ -153,7 +157,7 @@ public class ShellScriptDao implements Dao {
 
 	private boolean sanitary(String s) {
 		return
-			s.indexOf(";") < 0;
+			s.contains(";");
 	}
 
 	public void updateBookmark(Bookmark revised) {
@@ -187,6 +191,7 @@ public class ShellScriptDao implements Dao {
 			if (ret != 0) {
 				throw new RuntimeException(cmdName + " command exit status " + p.exitValue());
 			}
+			p.waitFor();
 		} catch (IOException|InterruptedException e) {
 			throw new RuntimeException(cmdName + " failed", e);
 		}
