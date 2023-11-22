@@ -6,7 +6,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
 import java.io.*;
-import java.net.MalformedURLException;
+import java.net.*;
 import java.net.URL;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +17,7 @@ public class BookmarksUI {
 
 	public static final String EMPTY_BOOKMARKS_LIST_MESSAGE = "Select a topic to view bookmarked articles. Use Help menu for help.";
 	public static final String MESSAGE_NO_TITLE = "NoTitleFound";
+	public static final String FALLBACK_BROWSER = "firefox";
 
 	static Desktop desktop;
 	static BookmarksUI instance;
@@ -306,11 +307,18 @@ public class BookmarksUI {
 			if (desktop.isSupported(Desktop.Action.BROWSE)) {
 				try {
 					desktop.browse(new java.net.URI(urlStr));
-				} catch (Exception ex) {
+				} catch (IOException | URISyntaxException ex) {
 					JOptionPane.showMessageDialog(jf, "Desktop.browse() failed: " + ex);
 				}
 			} else {
-				JOptionPane.showMessageDialog(jf, "Desktop doesn't support browse(); can't view " + urlStr);
+				System.out.println(
+					"Desktop doesn't support browse(); trying to view " + urlStr + " in " + FALLBACK_BROWSER);
+				try {
+					Process p = Runtime.getRuntime().exec(new String[]{FALLBACK_BROWSER, urlStr});
+				} catch (IOException ex) {
+					JOptionPane.showMessageDialog(jf,
+						"Desktop.browse() not supported AND direct invocation failed: " + ex);
+				}
 			}
 		});
 
