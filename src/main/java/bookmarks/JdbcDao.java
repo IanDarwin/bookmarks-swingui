@@ -119,7 +119,7 @@ public class JdbcDao implements Dao {
         try {
             SQL."""
                 update topic set
-                    name=\{et.name()},
+                    id=\{et.name()},
                     description=\{et.description()}
                 where id = \{et.name()}
                 """.executeUpdate();
