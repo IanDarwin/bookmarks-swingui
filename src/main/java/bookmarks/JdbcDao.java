@@ -180,9 +180,9 @@ public class JdbcDao implements Dao {
         try {
             SQL."""
                 update bookmark set
-                    topic=\{nb.topic().name()},
-                    title=\{nb.title()},
-                    url=\{nb.url()})
+                    topic_id=\{nb.topic().name()},
+                    text=\{nb.title()},
+                    url=\{nb.url()}
                 where id = \{nb.id()}
                 """.executeUpdate();
         } catch (SQLException e) {
