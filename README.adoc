@@ -10,8 +10,13 @@ All access to data is via an implementation of the DAO interface.
 
 This version of the DAO Works by running a shell script that accesses the database
 
-A better implementation of the DAO interface will be written for use with the REST API
-	Waiting for postgREST setup as a sample API
+A better implementation of the DAO interface is being written for use with JDBC.
+In my case the DB is remote, but I have an encrypted VPN between my dev machine
+and the server.
+You'll need the _.db.properties_ file, whose format is documented in the README for
+https://github.com/IanDarwin/darwinsys-api/[].
+
+An even better DAO would use the REST api, which isn't quite ready.
 
 == TODO:
 

@@ -1,0 +1,233 @@
+package bookmarks;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.sql.*;
+import java.lang.StringTemplate;
+
+import com.darwinsys.sql.Configuration;
+import com.darwinsys.sql.DefaultConfigurationManager;
+
+/**
+ * A JDBC DAO for the bookmarks database.
+ * Here is the DBMS Schema, courtesy of psql(1):
+ * <pre>
+ *                          Table "public.topic"
+ *    Column    |         Type          | Collation | Nullable | Default
+ * -------------+-----------------------+-----------+----------+---------
+ *  id          | character varying(32) |           | not null | PRIMARY KEY autoincrement
+ *  description | character varying     |           |          |
+ *
+ *                          Table "public.bookmark"
+ *   Column  |         Type          | Collation | Nullable |              Default
+ * ----------+-----------------------+-----------+----------+-----------------------------------
+ *  id       | bigint                |           | not null | primary key autoincrement
+ *  owner    | integer               |           |          | 1
+ *  url      | character varying     |           | not null |
+ *  text     | character varying     |           | not null |
+ *  created  | date                  |           |          | now()
+ *  viewed   | date                  |           |          |
+ *  topic_id | character varying(32) |           | not null |
+ * Foreign-key constraints:
+ *     "bookmark_topic_id_fkey" FOREIGN KEY (topic_id) REFERENCES topic(id)
+ * </pre>
+ */
+public class JdbcDao implements Dao {
+
+    private final Connection conn;
+    StringTemplate.Processor<PreparedStatement, RuntimeException> SQL;
+    private final String TABLE_TOPIC = "topic";
+    private final String TABLE_BOOKMARK = "bookmark";
+    private final List<Topic> topics = new ArrayList<>();
+
+    public JdbcDao() {
+        // XXX Replace all with DefaultConfigurationManager.getConnection("bookmarks") after
+        // the next release of darwinsys-api.
+        var mgr = new DefaultConfigurationManager();
+        for (Configuration config : mgr.getConfigurations()) {
+            if (config.getName().equals("bookmarks")) {
+                conn = mgr.getConnection(config);
+                SQL = new QueryBuilder(conn);
+                return;
+            }
+        }
+        throw new IllegalArgumentException("No configuration found with name " + "bookmarks");
+    }
+
+    // Statement builder/sanitizer, originally from https://openjdk.org/jeps/430
+    record QueryBuilder(Connection conn)
+            implements StringTemplate.Processor<PreparedStatement, RuntimeException> {
+
+        public PreparedStatement process(StringTemplate st)  {
+            // 1. Replace StringTemplate placeholders with PreparedStatement placeholders
+            String query = String.join("?", st.fragments());
+
+            try {
+                // 2. Create the PreparedStatement on the connection
+                PreparedStatement ps = conn.prepareStatement(query);
+
+                // 3. Set parameters of the PreparedStatement
+                int index = 1;
+                for (Object value : st.values()) {
+                    switch (value) {
+                        case Integer i -> ps.setInt(index++, i);
+                        case Float f -> ps.setFloat(index++, f);
+                        case Double d -> ps.setDouble(index++, d);
+                        case Boolean b -> ps.setBoolean(index++, b);
+                        default -> ps.setString(index++, String.valueOf(value));
+                    }
+                }
+                return ps;
+            } catch (SQLException sex) {
+                throw new RuntimeException(STR."Database error: \{sex}", sex);
+            }
+        }
+    }
+
+    @Override
+    public List<Topic> topics() {
+        try {
+            topics.clear();
+            var stmt = conn.prepareStatement(
+                    STR."select id,description from \{TABLE_TOPIC} order by description");
+            System.out.println(STR."topics:stmt = \{stmt}");
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                topics.add(new Topic(rs.getString(1), rs.getString(2)));
+            }
+            return topics;
+        } catch (SQLException sex) {
+            throw new RuntimeException(STR."Database error: \{sex}", sex);
+        }
+    }
+
+    @Override
+    public void addTopic(Topic nt) {
+        try {
+            SQL."""
+                insert into topic(id, description)
+                values(\{nt.name()}, \{nt.description()})
+                """.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to create bookmark", e);
+        }
+        topics();   // refresh
+    }
+
+    @Override
+    public void updateTopic(Topic et) {
+        try {
+            SQL."""
+                update topic set
+                    name=\{et.name()},
+                    description=\{et.description()}
+                where id = \{et.name()}
+                """.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to create bookmark", e);
+        }
+        topics();   // refresh
+    }
+
+    @Override
+    public void removeTopic(Topic rmt) {
+        try {
+            SQL."delete from topic where id =  \{rmt.name()};".executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(STR."Failed to delete topic \{rmt}", e);
+        }
+        topics();   // refresh
+    }
+
+    @Override
+    public List<Bookmark> bookmarks(String topicName) {
+        try {
+            var list = new ArrayList<Bookmark>();
+            var stmt = conn.prepareStatement(
+                    "select id, text, url from " +
+                            TABLE_BOOKMARK +
+                            SQL." where topic_id = \{topicName} order by text");
+            System.out.println(STR."bookmarks:stmt = \{stmt}");
+            ResultSet rs = stmt.executeQuery();
+            Topic topic = topicNameToTopic(topicName);
+            while (rs.next()) {
+                list.add(new Bookmark(
+                        rs.getInt(1),
+                        topic,
+                        rs.getString(2),
+                        rs.getString(3)));
+            }
+            return list;
+        } catch (SQLException sex) {
+            throw new RuntimeException(STR."Database error: \{sex}", sex);
+        }
+    }
+
+    @Override
+    public void addBookmark(Bookmark nb) {
+        try {
+            SQL."""
+                insert into bookmark(topic_id, text, url)
+                values(\{nb.topic().name()}, \{nb.title()}, \{nb.url()})
+                """.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to create bookmark", e);
+        }
+    }
+
+    @Override
+    public void updateBookmark(Bookmark nb) {
+        try {
+            SQL."""
+                update bookmark set
+                    topic=\{nb.topic().name()},
+                    title=\{nb.title()},
+                    url=\{nb.url()})
+                where id = \{nb.id()}
+                """.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to create bookmark", e);
+        }
+    }
+
+    @Override
+    public void removeBookmark(Bookmark rmb) {
+        try {
+            SQL."delete from bookmark where id =  \{rmb.id()};".executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to delete bookmark", e);
+        }
+    }
+
+    @Override
+    public List<Bookmark> findText(String toSearch) {
+        try {
+            var list = new ArrayList<Bookmark>();
+            var stmt = conn.prepareStatement(
+                    "select name, topic_id, description, url from " +
+                            TABLE_TOPIC +
+                            SQL." from bookmark where lower(text) like lower(\{toSearch}) order by text");
+            System.out.println(STR."findText:stmt = \{stmt}");
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                list.add(new Bookmark(
+                        rs.getInt(1),
+                        topicNameToTopic(rs.getString(2)),
+                        rs.getString(3),
+                        rs.getString(4)));
+            }
+            return list;
+        } catch (SQLException sex) {
+            throw new RuntimeException(STR."Database error: \{sex}", sex);
+        }
+    }
+
+    private Topic topicNameToTopic(String string) {
+        for (Topic t : topics) {
+            if (t.name().equals(string)) {
+                return t;
+            }
+        }
+        throw new RuntimeException(STR."Topic \{string} not found!");
+    }
+}

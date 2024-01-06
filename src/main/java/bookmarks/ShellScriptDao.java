@@ -8,6 +8,7 @@ import java.util.*;
  * Initial kludgy fragile DAO that mostly just runs existing shell scripts to get data.
  * In one case it runs psql directly. Bleargh.
  */
+@Deprecated
 public class ShellScriptDao implements Dao {
 
 	List<Topic> topicList;
@@ -53,8 +54,8 @@ public class ShellScriptDao implements Dao {
 	}
 
 	public void addTopic(Topic nt) {
-		if (!sanitary(nt.name()) || !sanitary(nt.description()))
-			throw new IllegalArgumentException("Unsanitary database input");
+		sanitary(nt.name(), "Topic name");
+		sanitary(nt.description(), "Topic Text");
 		var psqlCmd = String.format(
 			"psql -d bookmarks -c \"insert into topic(id,description) values('%s', '%s');\"",
 				nt.name(), nt.description());
@@ -62,8 +63,8 @@ public class ShellScriptDao implements Dao {
 	}
 
 	public void updateTopic(Topic revised) {
-		if (!sanitary(revised.name()) || !sanitary(revised.description()))
-			throw new IllegalArgumentException("Unsanitary database input");
+		sanitary(revised.name(), "Topic name");
+		sanitary(revised.description(), "Topic Text");
 
 		var psqlCmd = String.format(
 				"psql -d bookmarks -c \"update topic set id='%s', description='%s' where name = '%s';\"",
@@ -143,8 +144,9 @@ public class ShellScriptDao implements Dao {
 	}
 
 	public void addBookmark(Bookmark nb) {
-		if (!sanitary(nb.title()) || !sanitary(nb.url()))
-			throw new IllegalArgumentException("Unsanitary database input");
+	 	sanitary(nb.title(), "New bookmark title");
+		sanitary(nb.url(), "New bookmark text");
+
 		try {
 			final Process p = new ProcessBuilder(
 				"bookmark", nb.topic().name(), nb.url(), nb.title())
@@ -155,14 +157,15 @@ public class ShellScriptDao implements Dao {
 		}
 	}
 
-	private boolean sanitary(String s) {
-		return
-			s.contains(";");
+	private void sanitary(String s, String name) {
+		if (s.contains(";")) {
+			throw new IllegalArgumentException("Unsanitary character(s) in " + name);
+		}
 	}
 
 	public void updateBookmark(Bookmark revised) {
-		if (!sanitary(revised.title()) || !sanitary(revised.url()))
-			throw new IllegalArgumentException("Unsanitary database input");
+		sanitary(revised.title(), "Update bookmark title");
+		sanitary(revised.url(), "Update bookmark URL");
 		try {
 			final Process p = new ProcessBuilder("bookmark", "-u", 
 				revised.topic().name(), revised.url(), revised.title(), Integer.toString(revised.id()))

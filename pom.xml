@@ -30,20 +30,31 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-		<javase.version>17</javase.version>
+		<javase.version>21</javase.version>
 		<maven.compiler.source>${javase.version}</maven.compiler.source>
 		<maven.compiler.target>${javase.version}</maven.compiler.target>
 		<maven.compiler.testSource>${javase.version}</maven.compiler.testSource>
 		<maven.compiler.testTarget>${javase.version}</maven.compiler.testTarget>
 		<maven.javadoc.failOnError>false</maven.javadoc.failOnError>
 		<junit5.version>5.8.1</junit5.version>
+		<postgresqldriver.version>42.7.1</postgresqldriver.version>
 	</properties>
 
 	<dependencies>
 		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
-			<version>1.14.3</version>
+			<version>1.15.3</version>
+		</dependency>
+		<dependency>
+			<groupId>com.darwinsys</groupId>
+			<artifactId>darwinsys-api</artifactId>
+			<version>1.7.6</version>
+		</dependency>
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<version>${postgresqldriver.version}</version>
 		</dependency>
 
 		<dependency>
@@ -81,6 +92,18 @@
 		</resources>
 
 		<plugins>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.8.1</version>
+				<configuration>
+					<compilerArgs>
+						<arg>--enable-preview</arg>
+						<arg>--source</arg><arg>${javase.version}</arg>
+					</compilerArgs>
+				</configuration>
+			</plugin>
 
 			<!-- Allow 'mvn exec:java' to run the program -->
 			<plugin>
@@ -130,7 +153,8 @@
 					</dependency>
 				</dependencies>
 			</plugin>
-		</plugins>
+
+        </plugins>
 	</build>
 
 </project>

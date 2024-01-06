@@ -57,7 +57,7 @@ public class BookmarksUI {
 
 	// Model
 	final List<Topic> topicList = new Vector<>();
-	Dao dao = new ShellScriptDao(topicList);
+	Dao dao = new JdbcDao();
 	final List<Bookmark> bookmarksList = new Vector<>();
 
 	// View
@@ -314,7 +314,7 @@ public class BookmarksUI {
 				System.out.println(
 					"Desktop doesn't support browse(); trying to view " + urlStr + " in " + FALLBACK_BROWSER);
 				try {
-					Process p = Runtime.getRuntime().exec(new String[]{FALLBACK_BROWSER, urlStr});
+					Runtime.getRuntime().exec(new String[]{FALLBACK_BROWSER, urlStr});
 				} catch (IOException ex) {
 					JOptionPane.showMessageDialog(jf,
 						"Desktop.browse() not supported AND direct invocation failed: " + ex);
@@ -416,9 +416,9 @@ public class BookmarksUI {
 		if (searchKW.isBlank()) {
 			return;
 		}
+		startIndefiniteProgressBar();
 		List<Bookmark> result = dao.findText(searchKW);
 		bookmarksList.clear();
-		startIndefiniteProgressBar();
 		bookmarksList.addAll(result);
 		bookmarkJList.updateUI();
 		stopIndefiniteProgressBar();
@@ -470,7 +470,7 @@ public class BookmarksUI {
 		for (Bookmark t : bookmarksList)
 			if (t.title().equals(title))
 				return t;
-		throw new IllegalStateException("topicNameToTopic: no match for " + title);
+		throw new IllegalStateException("bookmarkNameToBookmark: no match for " + title);
 	}
 
 	void showStatus(String msg) {

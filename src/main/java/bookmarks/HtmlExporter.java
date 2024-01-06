@@ -12,8 +12,7 @@ class HtmlExporter implements Exporter {
 	public static void main(String[] args) throws Exception {
 		String file = "bookmarks.html";
 		log.info("Writing bookmarks to " + file);
-		List<Topic> topicList = new ArrayList<>();
-		Dao dao = new ShellScriptDao(topicList);
+		Dao dao = new JdbcDao();
 		var topics = dao.topics();
 		HtmlExporter exporter = new HtmlExporter();
 		Optional<Topic> topicOptional = Optional.empty();
