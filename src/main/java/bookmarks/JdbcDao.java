@@ -36,8 +36,8 @@ public class JdbcDao implements Dao {
 
     private final Connection conn;
     StringTemplate.Processor<PreparedStatement, RuntimeException> SQL;
-    private final String TABLE_TOPIC = "topic";
-    private final String TABLE_BOOKMARK = "bookmark";
+    private static final String TABLE_TOPIC = "topic";
+    private static final String TABLE_BOOKMARK = "bookmark";
     private final List<Topic> topics = new ArrayList<>();
 
     public JdbcDao() {
