@@ -2,7 +2,7 @@ package bookmarks;
 
 import java.util.*;
 
-interface Dao {
+public interface Dao {
 	/** Returns a *sorted* list of topics */
 	List<Topic> topics();
 	void addTopic(Topic nt);

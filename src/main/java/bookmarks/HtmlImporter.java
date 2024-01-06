@@ -19,9 +19,13 @@ public class HtmlImporter implements Importer {
 		try {
 			Document doc = Jsoup.parse(in, "UTF-8", "file:///null");
 			var dtd = doc.documentType();
+			if (dtd == null) {
+				throw new IllegalArgumentException("File has no DTD!");
+			}
 			String dtdName = dtd.name();
-			if (!STANDARD_BOOKMARK_DTD_NAME.equalsIgnoreCase(dtdName))
-				System.err.println("Warning: DTD  " + dtdName + " but expectd ");
+			if (!STANDARD_BOOKMARK_DTD_NAME.equalsIgnoreCase(dtdName)) {
+				System.err.println(STR."Warning: DTD  \{dtdName} but expectd \{STANDARD_BOOKMARK_DTD_NAME}");
+			}
 
 			// We only care about the H3 elements and the A elements, both of
 			// which have (and are the only(?) tags that have) ADD_DATE in both
@@ -35,7 +39,7 @@ public class HtmlImporter implements Importer {
 						if (text.startsWith("place:"))
 							break;
 						currTopic = new Topic(text, text);
-						System.out.println("Topic " + currTopic);
+						System.out.println(STR."Topic \{currTopic}");
 						for (Topic tx : dao.topics()) {
 							if (tx.description().equals(text)) {
 								break;	// already present
@@ -46,7 +50,7 @@ public class HtmlImporter implements Importer {
 					case "a":
 						var url = tag.attr("href");
 						Bookmark nb = new Bookmark(0, currTopic, text, url);
-						System.out.println("Bookmark " + nb);
+						System.out.println(STR."Bookmark \{nb}");
 						dao.addBookmark(nb);
 						break;
 					default:
