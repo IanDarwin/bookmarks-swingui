@@ -5,3 +5,4 @@ Name=bookmarksui
 GenericName=Bookmarks Viewer
 Exec=bookmarksui %F
 Icon=bookmarksui
+X-XFCE-Category=Internet
