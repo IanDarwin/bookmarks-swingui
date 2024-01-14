@@ -1,8 +1,17 @@
 [Desktop Entry]
+Encoding=UTF-8
 Type=Application
 Categories=Internet
-Name=bookmarksui
+Name=Bookmarks
 GenericName=Bookmarks Viewer
 Exec=bookmarksui %F
 Icon=bookmarksui
 X-XFCE-Category=Internet
+Comment=Bookmarks GUI
+StartupNotify=false
+Terminal=false
+Hidden=true
+GenericName=Bookmarks Viewer
+Icon=BookmarksUI
+X-XFCE-Category=Internet
+
