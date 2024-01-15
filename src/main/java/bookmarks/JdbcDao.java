@@ -34,7 +34,9 @@ import com.darwinsys.sql.DefaultConfigurationManager;
  */
 public class JdbcDao implements Dao {
 
-    private final Connection conn;
+    private DefaultConfigurationManager mgr;
+    private Connection conn;
+    private Configuration config;
     StringTemplate.Processor<PreparedStatement, RuntimeException> SQL;
     private static final String TABLE_TOPIC = "topic";
     private static final String TABLE_BOOKMARK = "bookmark";
@@ -43,15 +45,21 @@ public class JdbcDao implements Dao {
     public JdbcDao() {
         // XXX Replace all with DefaultConfigurationManager.getConnection("bookmarks") after
         // the next release of darwinsys-api.
-        var mgr = new DefaultConfigurationManager();
+        mgr = new DefaultConfigurationManager();
         for (Configuration config : mgr.getConfigurations()) {
             if (config.getName().equals("bookmarks")) {
-                conn = mgr.getConnection(config);
-                SQL = new QueryBuilder(conn);
+                this.config = config;
                 return;
             }
         }
         throw new IllegalArgumentException("No configuration found with name " + "bookmarks");
+    }
+
+    private Connection getConnection() {
+        System.out.println(STR."config = \{config}");
+        conn = mgr.getConnection(config);
+        SQL = new QueryBuilder(conn);
+        return conn;
     }
 
     // Statement builder/sanitizer, originally from https://openjdk.org/jeps/430
@@ -86,7 +94,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public List<Topic> topics() {
-        try {
+        try (Connection conn = getConnection()){
             topics.clear();
             var stmt = conn.prepareStatement(
                     STR."select id,description from \{TABLE_TOPIC} order by description");
@@ -103,7 +111,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public void addTopic(Topic nt) {
-        try {
+        try (Connection conn = getConnection()){
             SQL."""
                 insert into topic(id, description)
                 values(\{nt.name()}, \{nt.description()})
@@ -116,7 +124,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public void updateTopic(Topic et) {
-        try {
+        try (Connection conn = getConnection()){
             SQL."""
                 update topic set
                     id=\{et.name()},
@@ -131,7 +139,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public void removeTopic(Topic rmt) {
-        try {
+        try (Connection conn = getConnection()){
             SQL."delete from topic where id =  \{rmt.name()};".executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException(STR."Failed to delete topic \{rmt}", e);
@@ -141,7 +149,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public List<Bookmark> bookmarks(String topicName) {
-        try {
+        try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
             var stmt = conn.prepareStatement(
                     "select id, text, url from " +
@@ -165,7 +173,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public void addBookmark(Bookmark nb) {
-        try {
+        try (Connection conn = getConnection()){
             SQL."""
                 insert into bookmark(topic_id, text, url)
                 values(\{nb.topic().name()}, \{nb.title()}, \{nb.url()})
@@ -177,7 +185,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public void updateBookmark(Bookmark nb) {
-        try {
+        try (Connection conn = getConnection()){
             SQL."""
                 update bookmark set
                     topic_id=\{nb.topic().name()},
@@ -192,7 +200,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public void removeBookmark(Bookmark rmb) {
-        try {
+        try (Connection conn = getConnection()){
             SQL."delete from bookmark where id =  \{rmb.id()};".executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to delete bookmark", e);
@@ -201,7 +209,7 @@ public class JdbcDao implements Dao {
 
     @Override
     public List<Bookmark> findText(String toSearch) {
-        try {
+        try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
             var stmt = conn.prepareStatement(
                     "select name, topic_id, description, url from " +
