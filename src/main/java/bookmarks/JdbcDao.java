@@ -32,7 +32,7 @@ import com.darwinsys.sql.DefaultConfigurationManager;
  *     "bookmark_topic_id_fkey" FOREIGN KEY (topic_id) REFERENCES topic(id)
  * </pre>
  */
-public class JdbcDao implements Dao {
+public class JdbcDao implements TopicDao, BookmarkDao {
 
     private DefaultConfigurationManager mgr;
     private Connection conn;

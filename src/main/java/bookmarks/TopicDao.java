@@ -1,0 +1,11 @@
+package bookmarks;
+
+import java.util.*;
+
+public interface TopicDao {
+	/** Returns a *sorted* list of topics */
+	List<Topic> topics();
+	void addTopic(Topic nt);
+	void updateTopic(Topic et);
+	void removeTopic(Topic rmt);
+}
