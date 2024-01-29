@@ -152,12 +152,7 @@ public class JdbcDao implements Dao {
     public List<Bookmark> bookmarks(String topicName) {
         try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
-            var stmt = conn.prepareStatement(
-                    "select id, text, url from " +
-                            TABLE_BOOKMARK +
-                            SQL." where topic_id = \{topicName} order by text");
-            System.out.println(STR."bookmarks:stmt = \{stmt}");
-            ResultSet rs = stmt.executeQuery();
+            var rs = SQL."select id, text, url from BOOKMARK where topic_id = \{topicName} order by text".executeQuery();
             Topic topic = topicNameToTopic(topicName);
             while (rs.next()) {
                 list.add(new Bookmark(

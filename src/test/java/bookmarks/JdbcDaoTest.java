@@ -50,7 +50,7 @@ public class JdbcDaoTest implements FakeBookmarkUser {
                 """).execute();
             conn.prepareStatement("""
                 create table bookmark(
-                id       bigint                  not null primary key,
+                id       bigint  GENERATED ALWAYS AS IDENTITY primary key,
                 text     character varying(100)  not null,
                 url      character varying (255) not null,
                 topic_id character varying(32)not null REFERENCES topic(id)
@@ -61,9 +61,8 @@ public class JdbcDaoTest implements FakeBookmarkUser {
                 )
                 """.executeUpdate();
             SQL."""
-                insert into bookmark(id,text,url,topic_id)
-                values(\{aBookmark.id()}, \{aBookmark.title()},
-                    \{aBookmark.url()}, \{aBookmark.topic().name()}
+                insert into bookmark(text,url,topic_id)
+                values(\{aBookmark.title()}, \{aBookmark.url()}, \{aBookmark.topic().name()}
                 )
                 """.executeUpdate();
             System.out.println("BeforeAll: creates and insert done");
@@ -71,6 +70,25 @@ public class JdbcDaoTest implements FakeBookmarkUser {
         } catch (SQLException ex) {
             throw new RuntimeException(STR."Database Error in Test: \{ex}");
         }
+    }
+
+    @Test
+    public void testAddTopic() {
+        Topic nt = new Topic("con", "Contents");
+        dao.addTopic(nt);
+        dao.topics();
+        assertEquals(2, dao.topics().size());
+        assertEquals(nt, dao.topics().getFirst());
+    }
+
+    @Test
+    public void testAddBookmark() {
+        Bookmark bm = new Bookmark(2, aTopic, "Another boring bookmark", "https://foo.bar");
+        dao.addBookmark(bm);
+        var list = dao.bookmarks(aTopic.name());
+        assertEquals(2, list.size());
+        // Compare titles since generated IDs will differ
+        assertEquals(bm.title(), list.getFirst().title());
     }
 
     @Test
