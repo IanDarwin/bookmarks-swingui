@@ -9,18 +9,10 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class HtmlExportTest {
+public class HtmlExportTest implements FakeBookmarkUser {
 
     private MockDao dao;
     private Writer out;
-    private final Topic aTopic = new Topic("NoTopic", "Random topic");
-    private final String aBookmarkTitle = "Mumble";
-	private final String mockURL = "http://no.such.file";
-
-    private Bookmark aBookmark = new Bookmark(0,
-            aTopic,
-            aBookmarkTitle,
-            mockURL);
 
     @BeforeEach
     public void setup() {

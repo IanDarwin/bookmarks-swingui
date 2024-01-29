@@ -22,12 +22,12 @@ import com.darwinsys.sql.DefaultConfigurationManager;
  *   Column  |         Type          | Collation | Nullable |              Default
  * ----------+-----------------------+-----------+----------+-----------------------------------
  *  id       | bigint                |           | not null | primary key autoincrement
- *  owner    | integer               |           |          | 1
- *  url      | character varying     |           | not null |
  *  text     | character varying     |           | not null |
+ *  url      | character varying     |           | not null |
+ *  topic_id | character varying(32) |           | not null |
+ *  owner    | integer               |           |          | 1
  *  created  | date                  |           |          | now()
  *  viewed   | date                  |           |          |
- *  topic_id | character varying(32) |           | not null |
  * Foreign-key constraints:
  *     "bookmark_topic_id_fkey" FOREIGN KEY (topic_id) REFERENCES topic(id)
  * </pre>
@@ -41,13 +41,14 @@ public class JdbcDao implements Dao {
     private static final String TABLE_TOPIC = "topic";
     private static final String TABLE_BOOKMARK = "bookmark";
     private final List<Topic> topics = new ArrayList<>();
+    static String jdbcConnectionName = "bookmarks"; // Not final, for testing.
 
     public JdbcDao() {
         // XXX Replace all with DefaultConfigurationManager.getConnection("bookmarks") after
         // the next release of darwinsys-api.
         mgr = new DefaultConfigurationManager();
         for (Configuration config : mgr.getConfigurations()) {
-            if (config.getName().equals("bookmarks")) {
+            if (config.getName().equals(jdbcConnectionName)) {
                 this.config = config;
                 return;
             }
@@ -55,7 +56,7 @@ public class JdbcDao implements Dao {
         throw new IllegalArgumentException("No configuration found with name " + "bookmarks");
     }
 
-    private Connection getConnection() {
+    Connection getConnection() {
         System.out.println(STR."config = \{config}");
         conn = mgr.getConnection(config);
         SQL = new QueryBuilder(conn);
@@ -117,7 +118,7 @@ public class JdbcDao implements Dao {
                 values(\{nt.name()}, \{nt.description()})
                 """.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to create bookmark", e);
+            throw new RuntimeException("Failed to create topic", e);
         }
         topics();   // refresh
     }
@@ -132,7 +133,7 @@ public class JdbcDao implements Dao {
                 where id = \{et.name()}
                 """.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to create bookmark", e);
+            throw new RuntimeException("Failed to update topic", e);
         }
         topics();   // refresh
     }
@@ -211,10 +212,11 @@ public class JdbcDao implements Dao {
     public List<Bookmark> findText(String toSearch) {
         try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
-            var stmt = conn.prepareStatement(
-                    "select name, topic_id, description, url from " +
-                            TABLE_TOPIC +
-                            SQL." from bookmark where lower(text) like lower(\{toSearch}) order by text");
+            String queryString = STR."""
+                    select id, topic_id, text, url from \{TABLE_BOOKMARK}
+                    where lower(text) like lower('%\{toSearch}%') order by text
+                    """;
+            var stmt = conn.prepareStatement(queryString);
             System.out.println(STR."findText:stmt = \{stmt}");
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {

@@ -38,6 +38,7 @@
 		<maven.javadoc.failOnError>false</maven.javadoc.failOnError>
 		<junit5.version>5.8.1</junit5.version>
 		<postgresqldriver.version>42.7.1</postgresqldriver.version>
+		<hsqldb.version>2.7.2</hsqldb.version>
 	</properties>
 
 	<dependencies>
@@ -55,6 +56,11 @@
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
 			<version>${postgresqldriver.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.hsqldb</groupId>
+			<artifactId>hsqldb</artifactId>
+			<version>${hsqldb.version}</version>
 		</dependency>
 
 		<dependency>
