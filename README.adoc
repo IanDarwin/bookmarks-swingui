@@ -18,10 +18,20 @@ https://github.com/IanDarwin/darwinsys-api/[].
 
 An even better DAO would use the REST api, which isn't quite ready.
 
+== Running Tests
+
+You *must* create a file with the exact name `.db.properties` in your home directory.
+This file must contain the following lines:
+
+	test-hsqldb.DBDriver=org.hsqldb.jdbcDriver
+	test-hsqldb.DBURL=jdbc:hsqldb:mem:bookmarks.db
+	test-hsqldb.DBUser=anything
+	test-hsqldb.DBPassword=anything
+
 == TODO:
 
 	UI:
-	    "indefinite progress" indicator for bg tasks doesn't run - prob. threading issue
+	    "indefinite progress" indicator for bg tasks sometimes doesn't run - prob. threading issue
 	Settings: login
 		Multi-user access with authentication. OAUTH2 presumably.
 
