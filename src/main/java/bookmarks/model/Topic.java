@@ -1,4 +1,4 @@
-package bookmarks;
+package bookmarks.model;
 
 /** One Topic or Subject in the Bookmarks data.
  * toString() override needed for use in JList

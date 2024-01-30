@@ -1,4 +1,4 @@
-package bookmarks;
+package bookmarks.model;
 
 /**
  * One Bookmark in the bookmarks data

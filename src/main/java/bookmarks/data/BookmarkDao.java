@@ -1,4 +1,6 @@
-package bookmarks;
+package bookmarks.data;
+
+import bookmarks.model.Bookmark;
 
 import java.util.*;
 

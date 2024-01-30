@@ -1,8 +1,10 @@
 package bookmarks;
 
 import java.io.*;
-import java.util.*;
 
+import bookmarks.data.Dao;
+import bookmarks.io.HtmlImporter;
+import bookmarks.model.Topic;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;

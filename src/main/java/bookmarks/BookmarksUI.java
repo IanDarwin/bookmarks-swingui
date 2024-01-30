@@ -1,5 +1,12 @@
 package bookmarks;
 
+import bookmarks.data.Dao;
+import bookmarks.data.JdbcDao;
+import bookmarks.io.HtmlExporter;
+import bookmarks.io.HtmlImporter;
+import bookmarks.model.Bookmark;
+import bookmarks.model.Topic;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;

@@ -1,5 +1,8 @@
 package bookmarks;
 
+import bookmarks.model.Bookmark;
+import bookmarks.model.Topic;
+
 /**
  * Convenient way of providing pre-made bookmark into tests that need one.
  */

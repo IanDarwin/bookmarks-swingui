@@ -1,5 +1,6 @@
 package bookmarks;
 
+import bookmarks.io.HtmlExporter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

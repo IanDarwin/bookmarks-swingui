@@ -1,7 +1,10 @@
-package bookmarks;
+package bookmarks.io;
 
 import java.io.*;
 
+import bookmarks.data.Dao;
+import bookmarks.model.Bookmark;
+import bookmarks.model.Topic;
 import org.jsoup.*;
 import org.jsoup.nodes.*;
 import org.jsoup.select.Elements;

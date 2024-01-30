@@ -1,4 +1,6 @@
-package bookmarks;
+package bookmarks.io;
+
+import bookmarks.data.Dao;
 
 import java.io.InputStream;
 

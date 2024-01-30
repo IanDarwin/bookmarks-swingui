@@ -1,10 +1,13 @@
-package bookmarks;
+package bookmarks.data;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.sql.*;
 import java.lang.StringTemplate;
 
+import bookmarks.data.Dao;
+import bookmarks.model.Bookmark;
+import bookmarks.model.Topic;
 import com.darwinsys.sql.Configuration;
 import com.darwinsys.sql.DefaultConfigurationManager;
 

@@ -1,6 +1,9 @@
 package bookmarks;
 
-import java.awt.print.Book;
+import bookmarks.data.Dao;
+import bookmarks.model.Bookmark;
+import bookmarks.model.Topic;
+
 import java.util.*;
 
 /**

@@ -1,4 +1,7 @@
-package bookmarks;
+package bookmarks.io;
+
+import bookmarks.data.Dao;
+import bookmarks.model.Topic;
 
 import java.io.Writer;
 import java.util.Optional;

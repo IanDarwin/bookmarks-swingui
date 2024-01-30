@@ -1,5 +1,8 @@
 package bookmarks;
 
+import bookmarks.data.JdbcDao;
+import bookmarks.model.Bookmark;
+import bookmarks.model.Topic;
 import com.darwinsys.sql.Configuration;
 import com.darwinsys.sql.DefaultConfigurationManager;
 import org.junit.jupiter.api.BeforeAll;

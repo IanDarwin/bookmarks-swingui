@@ -6,7 +6,7 @@ install:
 	cp target/*with-dep*.jar ~/lib
 
 run-exporter: install
-	java -cp target/*with-dep*.jar bookmarks.HtmlExporter
+	java -cp target/*with-dep*.jar bookmarks.io.HtmlExporter
 	cp bookmarks.html ~/pvt/
 
 export: run-exporter

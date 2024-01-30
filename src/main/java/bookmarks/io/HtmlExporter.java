@@ -1,11 +1,16 @@
-package bookmarks;
+package bookmarks.io;
+
+import bookmarks.data.JdbcDao;
+import bookmarks.data.Dao;
+import bookmarks.model.Bookmark;
+import bookmarks.model.Topic;
 
 import java.io.*;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.logging.Logger;
 
-class HtmlExporter implements Exporter {
+public class HtmlExporter implements Exporter {
 
 	final static Logger log = Logger.getLogger("bookmarks");
 

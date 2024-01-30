@@ -1,6 +1,4 @@
-package bookmarks;
-
-import java.util.*;
+package bookmarks.data;
 
 /** Legacy interface */
 public interface Dao extends TopicDao, BookmarkDao {
