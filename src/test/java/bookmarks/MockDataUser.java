@@ -3,7 +3,7 @@ package bookmarks;
 /**
  * Convenient way of providing pre-made bookmark into tests that need one.
  */
-public interface FakeBookmarkUser {
+public interface MockDataUser {
     Topic aTopic = new Topic("NoTopic", "Random topic");
     String aBookmarkTitle = "Mumble";
 	String mockURL = "http://no.such.file";

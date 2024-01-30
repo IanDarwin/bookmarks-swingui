@@ -57,7 +57,6 @@ public class JdbcDao implements Dao {
     }
 
     Connection getConnection() {
-        System.out.println(STR."config = \{config}");
         conn = mgr.getConnection(config);
         SQL = new QueryBuilder(conn);
         return conn;
@@ -99,7 +98,6 @@ public class JdbcDao implements Dao {
             topics.clear();
             var stmt = conn.prepareStatement(
                     STR."select id,description from \{TABLE_TOPIC} order by description");
-            System.out.println(STR."topics:stmt = \{stmt}");
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
                 topics.add(new Topic(rs.getString(1), rs.getString(2)));
@@ -152,7 +150,10 @@ public class JdbcDao implements Dao {
     public List<Bookmark> bookmarks(String topicName) {
         try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
-            var rs = SQL."select id, text, url from BOOKMARK where topic_id = \{topicName} order by text".executeQuery();
+            var rs = SQL."""
+                select id, text, url from BOOKMARK
+                where topic_id = \{topicName}
+                order by lower(text)""".executeQuery();
             Topic topic = topicNameToTopic(topicName);
             while (rs.next()) {
                 list.add(new Bookmark(
@@ -212,7 +213,6 @@ public class JdbcDao implements Dao {
                     where lower(text) like lower('%\{toSearch}%') order by text
                     """;
             var stmt = conn.prepareStatement(queryString);
-            System.out.println(STR."findText:stmt = \{stmt}");
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
                 list.add(new Bookmark(

@@ -9,7 +9,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class HtmlExportTest implements FakeBookmarkUser {
+public class HtmlExportTest implements MockDataUser {
 
     private MockDao dao;
     private Writer out;

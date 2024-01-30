@@ -12,7 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class JdbcDaoTest implements FakeBookmarkUser {
+public class JdbcDaoTest implements MockDataUser {
 
     static DefaultConfigurationManager mgr = new DefaultConfigurationManager();
     static Configuration config = null;
@@ -23,7 +23,6 @@ public class JdbcDaoTest implements FakeBookmarkUser {
 
     @BeforeAll
     public static void createDb() {
-        System.out.println("In createDb()");
         JdbcDao.jdbcConnectionName = "test-hsqldb";
         dao = new JdbcDao();
         var mgr = new DefaultConfigurationManager();
@@ -37,7 +36,6 @@ public class JdbcDaoTest implements FakeBookmarkUser {
             throw new IllegalArgumentException("No configuration found with name " + "bookmarks");
         }
 
-        System.out.println(STR."config = \{config}");
         conn = mgr.getConnection(config);
         SQL = new JdbcDao.QueryBuilder(conn);
 
@@ -65,7 +63,6 @@ public class JdbcDaoTest implements FakeBookmarkUser {
                 values(\{aBookmark.title()}, \{aBookmark.url()}, \{aBookmark.topic().name()}
                 )
                 """.executeUpdate();
-            System.out.println("BeforeAll: creates and insert done");
             dao.topics();   // refresh the list
         } catch (SQLException ex) {
             throw new RuntimeException(STR."Database Error in Test: \{ex}");
@@ -93,9 +90,7 @@ public class JdbcDaoTest implements FakeBookmarkUser {
 
     @Test
     public void testFindText() {
-        var conn = mgr.getConnection(config);
         List<Bookmark> results = dao.findText("umb");
-        System.out.println(STR."results = \{results}");
         assertEquals(1, results.size());
         assertEquals("Mumble", results.getFirst().title());
         assertEquals(aTopic, results.getFirst().topic());

@@ -3,6 +3,9 @@ package bookmarks;
 import java.awt.print.Book;
 import java.util.*;
 
+/**
+ * A Trivial in-memory DAO implementation.
+ */
 public class MockDao implements Dao {
 
     // Model
