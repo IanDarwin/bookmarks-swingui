@@ -26,21 +26,28 @@ public class JdbcDaoTest implements MockDataUser {
 
     @BeforeAll
     public static void createDb() {
-        JdbcDao.jdbcConnectionName = "test-hsqldb";
+        String jdbcConnectionName = "test-hsqldb";
+        JdbcDao.setJdbcConnectionName(jdbcConnectionName);
         dao = new JdbcDao();
         var mgr = new DefaultConfigurationManager();
         for (Configuration config : mgr.getConfigurations()) {
-            if (config.getName().equals(JdbcDao.jdbcConnectionName)) {
+            if (config.getName().equals(jdbcConnectionName)) {
                 JdbcDaoTest.config = config;
                 break;
             }
         }
         if (config == null) {
-            throw new IllegalArgumentException("No configuration found with name " + "bookmarks");
+            throw new IllegalArgumentException("No configuration found with name " + jdbcConnectionName);
         }
 
         conn = mgr.getConnection(config);
-        SQL = new JdbcDao.QueryBuilder(conn);
+        if (conn == null) {
+            throw new IllegalStateException(STR."Mock Config \{config} failed to yield Connection");
+        }
+        SQL = JdbcDao.getSQL();
+        if (SQL == null) {
+            throw new IllegalStateException("Config found but SQL is null");
+        }
 
         try {
             conn.prepareStatement("""

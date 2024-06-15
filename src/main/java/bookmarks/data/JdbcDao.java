@@ -37,10 +37,10 @@ import com.darwinsys.sql.DefaultConfigurationManager;
  */
 public class JdbcDao implements Dao {
 
-    private DefaultConfigurationManager mgr;
-    private Connection conn;
-    private Configuration config;
-    StringTemplate.Processor<PreparedStatement, RuntimeException> SQL;
+    private static DefaultConfigurationManager mgr;
+    private static Connection conn;
+    private static Configuration config;
+    static StringTemplate.Processor<PreparedStatement, RuntimeException> SQL;
     private static final String TABLE_TOPIC = "topic";
     private static final String TABLE_BOOKMARK = "bookmark";
     private final List<Topic> topics = new ArrayList<>();
@@ -59,7 +59,15 @@ public class JdbcDao implements Dao {
         throw new IllegalArgumentException("No configuration found with name " + "bookmarks");
     }
 
-    Connection getConnection() {
+    public static String getJdbcConnectionName() {
+        return jdbcConnectionName;
+    }
+
+    public static void setJdbcConnectionName(String jdbcConnectionName) {
+        JdbcDao.jdbcConnectionName = jdbcConnectionName;
+    }
+
+    static Connection getConnection() {
         conn = mgr.getConnection(config);
         SQL = new QueryBuilder(conn);
         return conn;
@@ -93,6 +101,13 @@ public class JdbcDao implements Dao {
                 throw new RuntimeException(STR."Database error: \{sex}", sex);
             }
         }
+    }
+
+    public static StringTemplate.Processor<PreparedStatement, RuntimeException> getSQL() {
+        if (SQL == null) {
+            SQL = new QueryBuilder(getConnection());
+        }
+        return SQL;
     }
 
     @Override
