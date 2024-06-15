@@ -434,6 +434,10 @@ public class BookmarksUI {
 	ActionListener editBookmarkAction = e -> {
 		var bmEditPanel = new BookmarkEditPanel(topicList);
 		int ix = bookmarkJList.getSelectedIndex();
+		if (ix < 0) {
+			JOptionPane.showMessageDialog(jf, "Nothing to edit");
+            return;
+        }
 		var bookmark = bookmarksList.get(ix);
 		if (bookmark.topic() == null) {
 			JOptionPane.showMessageDialog(jf, "bookmark has no topic(): " + bookmark);
