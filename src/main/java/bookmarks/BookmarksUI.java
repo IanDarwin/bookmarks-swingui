@@ -20,6 +20,8 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.Vector;
 
+import static java.lang.Thread.currentThread;
+
 public class BookmarksUI {
 
 	public static final String EMPTY_BOOKMARKS_LIST_MESSAGE = "Select a topic to view bookmarked articles. Use Help menu for help.";
@@ -73,6 +75,7 @@ public class BookmarksUI {
 	JList<Topic> topicsJList = new JList<>((Vector<Topic>)topicList);
 	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>)bookmarksList);
 
+	/** Massively-long constructor */
 	private BookmarksUI() {
 		jf.setLayout(new BorderLayout());
 		jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -81,6 +84,13 @@ public class BookmarksUI {
 		JPanel mainPanel = new JPanel();
 		mainPanel.setLayout(new GridLayout(1, 2));
 		jf.add(BorderLayout.CENTER, mainPanel);
+
+		currentThread().setUncaughtExceptionHandler((t, e) -> {
+            JOptionPane.showMessageDialog(jf, "Unexpected FAIL: " + e,
+                    "Unexpected Failure", JOptionPane.ERROR_MESSAGE);
+			e.printStackTrace();
+            System.exit(1);
+        });
 
 		JProgressBar progressBar = new JProgressBar(JProgressBar.HORIZONTAL);
 		progressBar.setIndeterminate(true);
