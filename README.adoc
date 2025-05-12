@@ -8,9 +8,8 @@ in the user's chosen Browser application.
 
 All access to data is via an implementation of the DAO interface.
 
-This version of the DAO Works by running a shell script that accesses the database
-
-A better implementation of the DAO interface is being written for use with JDBC.
+The default version of the DAO Works over JDBC to access the database.
+An earlier implementation was done as a shell script using the psql command.
 In my case the DB is remote, but I have an encrypted VPN between my dev machine
 and the server.
 You'll need the _.db.properties_ file, whose format is documented in the README for
@@ -21,7 +20,7 @@ An even better DAO would use the REST api, which isn't quite ready.
 == Running Tests
 
 You *must* create a file with the exact name `.db.properties` in your home directory.
-This file must contain the following lines:
+This file must contain the following lines (with appropriate values after the '=' signs):
 
 	test-hsqldb.DBDriver=org.hsqldb.jdbcDriver
 	test-hsqldb.DBURL=jdbc:hsqldb:mem:bookmarks.db
@@ -37,4 +36,4 @@ This file must contain the following lines:
 
 == Longer term TODO
 
-	Browser plugin?
+	Browser plugin would be nice.
