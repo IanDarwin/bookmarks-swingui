@@ -15,10 +15,8 @@ import java.awt.event.*;
 import java.io.*;
 import java.net.*;
 import java.net.URL;
+import java.util.*;
 import java.util.List;
-import java.util.Optional;
-import java.util.Properties;
-import java.util.Vector;
 
 import static java.lang.Thread.currentThread;
 
@@ -47,9 +45,7 @@ public class BookmarksUI {
 		}
 	}
 
-	private final String imgName = "/images/logo.png";
-
-	public static void main(String[] args) {
+    public static void main(String[] args) {
 
 		EventQueue.invokeLater(() -> {
 			if (Desktop.isDesktopSupported()) {
@@ -145,27 +141,21 @@ public class BookmarksUI {
 			}
 		});
 		fileMenu.add(miImport);
-		JMenuItem miExport = new JMenuItem("Export HTML...");
-		miExport.addActionListener(e -> {
-			try {
-				var chooser = new JFileChooser();
-				chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-				int returnVal = chooser.showOpenDialog(jf);
-				if (returnVal == JFileChooser.APPROVE_OPTION) {
-					File file = chooser.getSelectedFile();
-					System.out.println("You chose a " +
-							(file.isFile() ? "file" : "directory") +
-							" named: " + file.getPath());
-					new HtmlExporter().exportTopics(dao, new FileWriter(file), Optional.empty());
-				} else {
-					System.out.println("You did not choose a filesystem object.");
-				}
-			} catch (Exception ex) {
-				JOptionPane.showMessageDialog(jf, "Export failed: " + e,
-						"Export failed", JOptionPane.ERROR_MESSAGE);
-			}
+		JMenuItem exportSubMenu = new JMenu("Export HTML");
+		JMenuItem miExportAll = new JMenuItem("All...");
+		exportSubMenu.add(miExportAll);
+		miExportAll.addActionListener(e -> {
+			doExport(Optional.empty());
 		});
-		fileMenu.add(miExport);
+		JMenuItem miExportOne = new JMenuItem("Topic...");
+		exportSubMenu.add(miExportOne);
+		miExportOne.addActionListener(e -> {
+			JComboBox<Topic> comboBox = new JComboBox(topicList.toArray());
+			JOptionPane.showMessageDialog(jf, comboBox, "Topic to Export",
+					JOptionPane.QUESTION_MESSAGE);
+			doExport(Optional.of((Topic)comboBox.getSelectedItem()));
+		});
+		fileMenu.add(exportSubMenu);
 		fileMenu.addSeparator();
 		JMenuItem miExitApp = new JMenuItem("Exit");
 		fileMenu.add(miExitApp);
@@ -397,9 +387,31 @@ public class BookmarksUI {
 	}
 	// End of crazy-long GUI constructor
 
+	void doExport(Optional<Topic> opt) {
+		try {
+			var chooser = new JFileChooser();
+			chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+			int returnVal = chooser.showOpenDialog(jf);
+			if (returnVal == JFileChooser.APPROVE_OPTION) {
+				File file = chooser.getSelectedFile();
+				System.out.println("You chose a " +
+						(file.isFile() ? "file" : "directory") +
+						" named: " + file.getPath());
+				new HtmlExporter().exportTopics(dao, new FileWriter(file), opt);
+			} else {
+				JOptionPane.showMessageDialog(jf, "You did not choose a filesystem object.");
+			}
+			JOptionPane.showMessageDialog(jf, "Export complete.");
+		} catch (Exception ex) {
+			JOptionPane.showMessageDialog(jf, "Export failed: " + ex,
+					"Export failed", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
 	/** Load an icon image */
 	private Image getImage() {
-		URL imageURL = getClass().getResource(imgName);
+        final String imgName = "/images/logo.png";
+        URL imageURL = getClass().getResource(imgName);
 
 		if (imageURL == null) {
 			throw new IllegalArgumentException("No image: " + imgName);
