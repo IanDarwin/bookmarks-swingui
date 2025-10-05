@@ -5,11 +5,11 @@ import bookmarks.model.Bookmark;
 import bookmarks.model.Topic;
 import com.darwinsys.sql.Configuration;
 import com.darwinsys.sql.DefaultConfigurationManager;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -20,7 +20,6 @@ public class JdbcDaoTest implements MockDataUser {
     static DefaultConfigurationManager mgr = new DefaultConfigurationManager();
     static Configuration config = null;
     static Connection conn;
-    static StringTemplate.Processor<PreparedStatement, RuntimeException> SQL;
     static JdbcDao dao;
 
 
@@ -42,11 +41,7 @@ public class JdbcDaoTest implements MockDataUser {
 
         conn = mgr.getConnection(config);
         if (conn == null) {
-            throw new IllegalStateException(STR."Mock Config \{config} failed to yield Connection");
-        }
-        SQL = JdbcDao.getSQL();
-        if (SQL == null) {
-            throw new IllegalStateException("Config found but SQL is null");
+            throw new IllegalStateException("Mock Config " + config + "failed to yield Connection");
         }
 
         try {
@@ -64,18 +59,25 @@ public class JdbcDaoTest implements MockDataUser {
                 topic_id character varying(32)not null REFERENCES topic(id)
                 )
                 """).execute();
-            SQL."""
-                insert into topic(id,description)values(\{aTopic.name()},\{aTopic.description()}
-                )
-                """.executeUpdate();
-            SQL."""
+
+            var ps = conn.prepareStatement("""
+                insert into topic(id,description)values(?,?);
+                """);
+            ps.setString(1, aTopic.name());
+            ps.setString(2, aTopic.description());
+            ps.executeUpdate();
+
+            ps = conn.prepareStatement("""
                 insert into bookmark(text,url,topic_id)
-                values(\{aBookmark.title()}, \{aBookmark.url()}, \{aBookmark.topic().name()}
-                )
-                """.executeUpdate();
+                values(?, ?, ?)
+                """);
+				ps.setString(1, aBookmark.title());
+				ps.setString(2, aBookmark.url());
+				ps.setString(3, aBookmark.topic().name());
+				ps.executeUpdate();
             dao.topics();   // refresh the list
         } catch (SQLException ex) {
-            throw new RuntimeException(STR."Database Error in Test: \{ex}");
+            throw new RuntimeException("Database Error in Test: " + ex);
         }
     }
 
@@ -95,7 +97,7 @@ public class JdbcDaoTest implements MockDataUser {
         var list = dao.bookmarks(aTopic.name());
         assertEquals(2, list.size());
         // Compare titles since generated IDs will differ
-        assertEquals(bm.title(), list.getFirst().title());
+        assertEquals(bm.title(), list.getLast().title());
     }
 
     @Test

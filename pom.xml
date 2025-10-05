@@ -99,19 +99,6 @@
 
 		<plugins>
 
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-compiler-plugin</artifactId>
-				<version>3.8.1</version>
-				<configuration>
-					<compilerArgs>
-						<arg>--enable-preview</arg>
-						<arg>--source</arg><arg>${javase.version}</arg>
-					</compilerArgs>
-				</configuration>
-			</plugin>
-			<!-- extend "enable-preview" to tests as well ... done below -->
-
 			<!-- Allow 'mvn exec:java' to run the program -->
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
@@ -119,7 +106,6 @@
 				<version>1.6.0</version>
 				<configuration>
 					<mainClass>bookmarks.BookmarksUI</mainClass>
-					<arguments><argument>--enable-preview</argument></arguments>
 				</configuration>
 			</plugin>
 

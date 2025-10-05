@@ -3,7 +3,7 @@ package bookmarks.data;
 import java.util.ArrayList;
 import java.util.List;
 import java.sql.*;
-import java.lang.StringTemplate;
+import java.util.regex.Pattern;
 
 import bookmarks.data.Dao;
 import bookmarks.model.Bookmark;
@@ -40,11 +40,10 @@ public class JdbcDao implements Dao {
     private static DefaultConfigurationManager mgr;
     private static Connection conn;
     private static Configuration config;
-    static StringTemplate.Processor<PreparedStatement, RuntimeException> SQL;
     private static final String TABLE_TOPIC = "topic";
     private static final String TABLE_BOOKMARK = "bookmark";
     private final List<Topic> topics = new ArrayList<>();
-    static String jdbcConnectionName = "bookmarks"; // Not final, for testing.
+    static String jdbcConnectionName = "bookmarks"; // Not final, replaced for testing.
 
     public JdbcDao() {
         // XXX Replace all with DefaultConfigurationManager.getConnection("bookmarks") after
@@ -69,45 +68,51 @@ public class JdbcDao implements Dao {
 
     static Connection getConnection() {
         conn = mgr.getConnection(config);
-        SQL = new QueryBuilder(conn);
         return conn;
     }
 
     // Statement builder/sanitizer, originally from https://openjdk.org/jeps/430
-    record QueryBuilder(Connection conn)
-            implements StringTemplate.Processor<PreparedStatement, RuntimeException> {
-
-        public PreparedStatement process(StringTemplate st)  {
+    public static PreparedStatement makePreparedStatement(String st)  {
             // 1. Replace StringTemplate placeholders with PreparedStatement placeholders
-            String query = String.join("?", st.fragments());
 
+            final var queryInt = makeQueryString(st);
             try {
                 // 2. Create the PreparedStatement on the connection
-                PreparedStatement ps = conn.prepareStatement(query);
+                PreparedStatement ps = conn.prepareStatement(queryInt.query);
 
                 // 3. Set parameters of the PreparedStatement
-                int index = 1;
-                for (Object value : st.values()) {
-                    switch (value) {
-                        case Integer i -> ps.setInt(index++, i);
-                        case Float f -> ps.setFloat(index++, f);
-                        case Double d -> ps.setDouble(index++, d);
-                        case Boolean b -> ps.setBoolean(index++, b);
-                        default -> ps.setString(index++, String.valueOf(value));
-                    }
-                }
+                // XXX Done manually for now! Wimpy!!!
+//                int index = 1;
+//                for (Object value : queryInt.args()) { // XXX
+//                    switch (value) {
+//                        case Integer i -> ps.setInt(index++, i);
+//                        case Float f -> ps.setFloat(index++, f);
+//                        case Double d -> ps.setDouble(index++, d);
+//                        case Boolean b -> ps.setBoolean(index++, b);
+//                        default -> ps.setString(index++, String.valueOf(value));
+//                    }
+//                }
                 return ps;
             } catch (SQLException sex) {
-                throw new RuntimeException(STR."Database error: \{sex}", sex);
+                throw new RuntimeException("Database error: " + sex, sex);
             }
         }
-    }
 
-    public static StringTemplate.Processor<PreparedStatement, RuntimeException> getSQL() {
-        if (SQL == null) {
-            SQL = new QueryBuilder(getConnection());
+    public record QueryInt(String query, List<String> args){}
+
+    public static QueryInt makeQueryString(String st) {
+        String[] fragments = st.split("\\{|}");
+        StringBuilder sb = new StringBuilder();
+        List<String> args = new ArrayList();
+        for (int i = 0; i < fragments.length; i++) {
+            String s = fragments[i];
+            System.out.println("s = " + s);
+            if (s.endsWith("\\")) {
+                sb.append(s.substring(0, s.length() - 2) + " ?");
+                args.add(fragments[++i]);
+            }
         }
-        return SQL;
+        return new QueryInt(sb.toString(), args);
     }
 
     @Override
@@ -115,24 +120,28 @@ public class JdbcDao implements Dao {
         try (Connection conn = getConnection()){
             topics.clear();
             var stmt = conn.prepareStatement(
-                    STR."select id,description from \{TABLE_TOPIC} order by description");
+                    String.format("select id,description from %s order by description", TABLE_TOPIC));
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
                 topics.add(new Topic(rs.getString(1), rs.getString(2)));
             }
             return topics;
         } catch (SQLException sex) {
-            throw new RuntimeException(STR."Database error: \{sex}", sex);
+            throw new RuntimeException("Database error: " + sex, sex);
         }
     }
 
     @Override
     public void addTopic(Topic nt) {
         try (Connection conn = getConnection()){
-            SQL."""
+            var query = """
                 insert into topic(id, description)
-                values(\{nt.name()}, \{nt.description()})
-                """.executeUpdate();
+                values(\\{nt.name()}, \\{nt.description()})
+                """; //
+            var ps = makePreparedStatement(query);
+            ps.setString(1, nt.name());
+            ps.setString(2, nt.description());
+            ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to create topic", e);
         }
@@ -142,12 +151,16 @@ public class JdbcDao implements Dao {
     @Override
     public void updateTopic(Topic et) {
         try (Connection conn = getConnection()){
-            SQL."""
+            var query = """
                 update topic set
-                    id=\{et.name()},
-                    description=\{et.description()}
-                where id = \{et.name()}
-                """.executeUpdate();
+                    id=\\{et.name()},
+                    description=\\{et.description()}
+                where id = \\{et.name()}
+                """;
+            var ps = makePreparedStatement(query);
+            ps.setString(1, et.name());
+            ps.setString(2, et.description());
+            ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to update topic", e);
         }
@@ -157,9 +170,12 @@ public class JdbcDao implements Dao {
     @Override
     public void removeTopic(Topic rmt) {
         try (Connection conn = getConnection()){
-            SQL."delete from topic where id =  \{rmt.name()};".executeUpdate();
+            var query = "delete from topic where id =  \\{rmt.name()};";
+            var ps = makePreparedStatement(query);
+            ps.setString(1, rmt.name());
+            ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(STR."Failed to delete topic \{rmt}", e);
+            throw new RuntimeException("Failed to delete topic " + rmt, e);
         }
         topics();   // refresh
     }
@@ -168,10 +184,13 @@ public class JdbcDao implements Dao {
     public List<Bookmark> bookmarks(String topicName) {
         try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
-            var rs = SQL."""
+            var query = """
                 select id, text, url from BOOKMARK
-                where topic_id = \{topicName}
-                order by lower(text)""".executeQuery();
+                where topic_id = \\{topicName}
+                order by lower(text)""";
+            var ps = makePreparedStatement(query);
+            ps.setString(1, topicName);
+            var rs = ps.executeQuery();
             Topic topic = topicNameToTopic(topicName);
             while (rs.next()) {
                 list.add(new Bookmark(
@@ -182,18 +201,25 @@ public class JdbcDao implements Dao {
             }
             return list;
         } catch (SQLException sex) {
-            throw new RuntimeException(STR."Database error: \{sex}", sex);
+            throw new RuntimeException("Database error: " + sex, sex);
         }
     }
 
     @Override
     public void addBookmark(Bookmark nb) {
         try (Connection conn = getConnection()){
-            SQL."""
+            var query = """
                 insert into bookmark(topic_id, text, url)
-                values(\{nb.topic().name()}, \{nb.title()}, \{nb.url()})
-                """.executeUpdate();
+                values(\\{nb.topic().name()}, \\{nb.title()}, \\{nb.url()})
+                """;
+            System.out.println("QUERY==>" + makeQueryString(query).query);
+            var ps = makePreparedStatement(query);
+            ps.setString(1, nb.topic().name());
+            ps.setString(2, nb.title());
+            ps.setString(3, nb.url());
+            ps.executeUpdate();
         } catch (SQLException e) {
+            e.printStackTrace();
             throw new RuntimeException("Failed to create bookmark", e);
         }
     }
@@ -201,13 +227,19 @@ public class JdbcDao implements Dao {
     @Override
     public void updateBookmark(Bookmark nb) {
         try (Connection conn = getConnection()){
-            SQL."""
+            var query = """
                 update bookmark set
-                    topic_id=\{nb.topic().name()},
-                    text=\{nb.title()},
-                    url=\{nb.url()}
-                where id = \{nb.id()}
-                """.executeUpdate();
+                    topic_id=\\{nb.topic().name()},
+                    text=\\{nb.title()},
+                    url=\\{nb.url()}
+                where id = \\{nb.id()}
+                """;
+            var ps = makePreparedStatement(query);
+            ps.setString(1, nb.topic().name());
+            ps.setString(2, nb.title());
+            ps.setString(3, nb.url());
+            ps.setInt(4, nb.id());
+                //.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to create bookmark", e);
         }
@@ -215,8 +247,10 @@ public class JdbcDao implements Dao {
 
     @Override
     public void removeBookmark(Bookmark rmb) {
-        try (Connection conn = getConnection()){
-            SQL."delete from bookmark where id =  \{rmb.id()};".executeUpdate();
+        try (Connection conn = getConnection()) {
+            var query = "delete from bookmark where id =  \\{rmb.id()};";
+            var ps = makePreparedStatement(query);
+            ps.setInt(1, rmb.id());
         } catch (SQLException e) {
             throw new RuntimeException("Failed to delete bookmark", e);
         }
@@ -226,10 +260,10 @@ public class JdbcDao implements Dao {
     public List<Bookmark> findText(String toSearch) {
         try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
-            String queryString = STR."""
-                    select id, topic_id, text, url from \{TABLE_BOOKMARK}
-                    where lower(text) like lower('%\{toSearch}%') order by text
-                    """;
+            String queryString = String.format("""
+                    select id, topic_id, text, url from %s
+                    where lower(text) like lower('%%%s%%') order by text
+                    """, TABLE_BOOKMARK, toSearch);
             var stmt = conn.prepareStatement(queryString);
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
@@ -241,7 +275,7 @@ public class JdbcDao implements Dao {
             }
             return list;
         } catch (SQLException sex) {
-            throw new RuntimeException(STR."Database error: \{sex}", sex);
+            throw new RuntimeException("Database error: " + sex, sex);
         }
     }
 
@@ -251,6 +285,6 @@ public class JdbcDao implements Dao {
                 return t;
             }
         }
-        throw new RuntimeException(STR."Topic \{string} not found!");
+        throw new RuntimeException("Topic " + string + " not found!");
     }
 }

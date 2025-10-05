@@ -27,7 +27,8 @@ public class HtmlImporter implements Importer {
 			}
 			String dtdName = dtd.name();
 			if (!STANDARD_BOOKMARK_DTD_NAME.equalsIgnoreCase(dtdName)) {
-				System.err.println(STR."Warning: DTD  \{dtdName} but expectd \{STANDARD_BOOKMARK_DTD_NAME}");
+				System.err.println("Warning: DTD  " + dtdName + " but expected " +
+                        STANDARD_BOOKMARK_DTD_NAME);
 			}
 
 			// We only care about the H3 elements and the A elements, both of
@@ -42,7 +43,7 @@ public class HtmlImporter implements Importer {
 						if (text.startsWith("place:"))
 							break;
 						currTopic = new Topic(text, text);
-						System.out.println(STR."Topic \{currTopic}");
+						System.out.println("Topic " + currTopic);
 						for (Topic tx : dao.topics()) {
 							if (tx.description().equals(text)) {
 								break;	// already present
@@ -53,7 +54,7 @@ public class HtmlImporter implements Importer {
 					case "a":
 						var url = tag.attr("href");
 						Bookmark nb = new Bookmark(0, currTopic, text, url);
-						System.out.println(STR."Bookmark \{nb}");
+						System.out.println("Bookmark " + nb);
 						dao.addBookmark(nb);
 						break;
 					default:
