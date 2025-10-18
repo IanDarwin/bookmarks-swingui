@@ -10,9 +10,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 
+import static bookmarks.data.JdbcDao.makePreparedStatement;
+import static bookmarks.data.JdbcDao.makeQueryString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class JdbcDaoTest implements MockDataUser {
@@ -81,6 +84,29 @@ public class JdbcDaoTest implements MockDataUser {
         }
     }
 
+    @Test
+    public void testQueryStringBuilder() {
+        String test = "SELECT * from \\{tablename} where id = \\{foo.getId()}";
+        JdbcDao.QueryInt ret = makeQueryString(test);
+        assertEquals("SELECT * from ? where id = ?", ret.query());
+        assertEquals(2, ret.args().size());
+        assertEquals("tablename", ret.args().get(0));
+        assertEquals("foo.getId()", ret.args().get(1));
+    }
+
+    @Test
+    public void testAnotherQuery() {
+        final String expect = """
+            insert into bookmark(topic_id, text, url)
+            values(?, ?, ?)
+            order by name""";
+        var queryStr = """
+            insert into bookmark(topic_id, text, url)
+            values(\\{nb.topic().name()}, \\{nb.title()}, \\{nb.url()})
+            order by name""";
+        final String query = makeQueryString(queryStr).query();
+        assertEquals(expect, query);
+    }
     @Test
     public void testAddTopic() {
         Topic nt = new Topic("con", "Contents");

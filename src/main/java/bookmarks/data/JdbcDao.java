@@ -81,17 +81,16 @@ public class JdbcDao implements Dao {
                 PreparedStatement ps = conn.prepareStatement(queryInt.query);
 
                 // 3. Set parameters of the PreparedStatement
-                // XXX Done manually for now! Wimpy!!!
-//                int index = 1;
-//                for (Object value : queryInt.args()) { // XXX
-//                    switch (value) {
-//                        case Integer i -> ps.setInt(index++, i);
-//                        case Float f -> ps.setFloat(index++, f);
-//                        case Double d -> ps.setDouble(index++, d);
-//                        case Boolean b -> ps.setBoolean(index++, b);
-//                        default -> ps.setString(index++, String.valueOf(value));
-//                    }
-//                }
+                int index = 1;
+                for (Object value : queryInt.args()) { // XXX
+                    switch (value) {
+                        case Integer i -> ps.setInt(index++, i);
+                        case Float f -> ps.setFloat(index++, f);
+                        case Double d -> ps.setDouble(index++, d);
+                        case Boolean b -> ps.setBoolean(index++, b);
+                        default -> ps.setString(index++, String.valueOf(value));
+                    }
+                }
                 return ps;
             } catch (SQLException sex) {
                 throw new RuntimeException("Database error: " + sex, sex);
@@ -104,14 +103,17 @@ public class JdbcDao implements Dao {
         String[] fragments = st.split("\\{|}");
         StringBuilder sb = new StringBuilder();
         List<String> args = new ArrayList();
-        for (int i = 0; i < fragments.length; i++) {
+        for (int i = 0; i < fragments.length; i++) { // We need the index in the loop!
             String s = fragments[i];
-            System.out.println("s = " + s);
+            // System.out.println("s = " + s);
             if (s.endsWith("\\")) {
-                sb.append(s.substring(0, s.length() - 2) + " ?");
+                sb.append(s.substring(0, s.length() - 1) + " ?");
                 args.add(fragments[++i]);
+            } else {
+                sb.append(s);
             }
         }
+        System.out.println("sb = '" + sb + "'");
         return new QueryInt(sb.toString(), args);
     }
 
@@ -188,16 +190,18 @@ public class JdbcDao implements Dao {
                 select id, text, url from BOOKMARK
                 where topic_id = \\{topicName}
                 order by lower(text)""";
-            var ps = makePreparedStatement(query);
-            ps.setString(1, topicName);
-            var rs = ps.executeQuery();
-            Topic topic = topicNameToTopic(topicName);
-            while (rs.next()) {
-                list.add(new Bookmark(
-                        rs.getInt(1),
-                        topic,
-                        rs.getString(2),
-                        rs.getString(3)));
+            ResultSet rs;
+            try (var ps = makePreparedStatement(query)) {
+                ps.setString(1, topicName);
+                rs = ps.executeQuery();
+                Topic topic = topicNameToTopic(topicName);
+                while (rs.next()) {
+                    list.add(new Bookmark(
+                            rs.getInt(1),
+                            topic,
+                            rs.getString(2),
+                            rs.getString(3)));
+                }
             }
             return list;
         } catch (SQLException sex) {
