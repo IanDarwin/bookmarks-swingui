@@ -79,6 +79,8 @@
 	</dependencies>
 
 	<build>
+		<defaultGoal>assembly:single</defaultGoal>
+
 		<!-- Put Version Number into About box -->
 		<resources>
 			<resource>
