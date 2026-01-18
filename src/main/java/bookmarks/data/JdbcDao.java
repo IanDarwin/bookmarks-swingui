@@ -252,9 +252,10 @@ public class JdbcDao implements Dao {
     @Override
     public void removeBookmark(Bookmark rmb) {
         try (Connection conn = getConnection()) {
-            var query = "delete from bookmark where id =  \\{rmb.id()};";
-            var ps = makePreparedStatement(query);
-            ps.setInt(1, rmb.id());
+            int id = rmb.id();
+            var query = "delete from bookmark where id = " + id + ";";
+            var ps = conn.prepareStatement(query);
+            ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to delete bookmark", e);
         }
