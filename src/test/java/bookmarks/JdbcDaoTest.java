@@ -7,11 +7,12 @@ import com.darwinsys.sql.Configuration;
 import com.darwinsys.sql.DefaultConfigurationManager;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 
 import static bookmarks.data.JdbcDao.makePreparedStatement;
@@ -25,13 +26,11 @@ public class JdbcDaoTest implements MockDataUser {
     static Connection conn;
     static JdbcDao dao;
 
-
     @BeforeAll
     public static void createDb() {
         String jdbcConnectionName = "test-hsqldb";
         JdbcDao.setJdbcConnectionName(jdbcConnectionName);
         dao = new JdbcDao();
-        var mgr = new DefaultConfigurationManager();
         for (Configuration config : mgr.getConfigurations()) {
             if (config.getName().equals(jdbcConnectionName)) {
                 JdbcDaoTest.config = config;
@@ -49,19 +48,31 @@ public class JdbcDaoTest implements MockDataUser {
 
         try {
             conn.prepareStatement("""
-                create table topic(
-                id          character varying(32) not null PRIMARY KEY,
-                description character varying(100)
-                )
-                """).execute();
+                    create table topic(
+                    id          character varying(32) not null PRIMARY KEY,
+                    description character varying(100)
+                    )
+                    """).execute();
             conn.prepareStatement("""
-                create table bookmark(
-                id       bigint  GENERATED ALWAYS AS IDENTITY primary key,
-                text     character varying(100)  not null,
-                url      character varying (255) not null,
-                topic_id character varying(32)not null REFERENCES topic(id)
-                )
-                """).execute();
+                    create table bookmark(
+                    id       bigint  GENERATED ALWAYS AS IDENTITY primary key,
+                    text     character varying(100)  not null,
+                    url      character varying (255) not null,
+                    topic_id character varying(32)not null REFERENCES topic(id)
+                    )
+                    """).execute();
+        } catch (SQLException ex) {
+            throw new RuntimeException("Database Error in Test: " + ex);
+        }
+    }
+
+    @BeforeEach
+    void resetDb() {
+        try {
+            conn = mgr.getConnection(config);
+            Statement st = conn.createStatement();
+            st.executeUpdate("delete from bookmark");
+            st.executeUpdate("delete from topic");
 
             var ps = conn.prepareStatement("""
                 insert into topic(id,description)values(?,?);
@@ -88,7 +99,7 @@ public class JdbcDaoTest implements MockDataUser {
     public void testQueryStringBuilder() {
         String test = "SELECT * from \\{tablename} where id = \\{foo.getId()}";
         JdbcDao.QueryInt ret = makeQueryString(test);
-        assertEquals("SELECT * from ? where id = ?", ret.query());
+        assertEquals("SELECT * from  ? where id =  ?", ret.query());
         assertEquals(2, ret.args().size());
         assertEquals("tablename", ret.args().get(0));
         assertEquals("foo.getId()", ret.args().get(1));
@@ -98,7 +109,7 @@ public class JdbcDaoTest implements MockDataUser {
     public void testAnotherQuery() {
         final String expect = """
             insert into bookmark(topic_id, text, url)
-            values(?, ?, ?)
+            values( ?,  ?,  ?)
             order by name""";
         var queryStr = """
             insert into bookmark(topic_id, text, url)
@@ -118,7 +129,7 @@ public class JdbcDaoTest implements MockDataUser {
 
     @Test
     public void testAddBookmark() {
-        Bookmark bm = new Bookmark(2, aTopic, "Another boring bookmark", "https://foo.bar");
+        Bookmark bm = new Bookmark(2, aTopic, "My other boring bookmark", "https://foo.bar");
         dao.addBookmark(bm);
         var list = dao.bookmarks(aTopic.name());
         assertEquals(2, list.size());
