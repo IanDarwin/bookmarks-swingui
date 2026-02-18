@@ -1,10 +1,8 @@
 run:
 	mvn compile exec:java
 
-install: target/bookmarks-swingui-1.0.0-SNAPSHOT-jar-with-dependencies.jar
-
-target/bookmarks-swingui-1.0.0-SNAPSHOT-jar-with-dependencies.jar:
-	mvn package install assembly:single
+install: 
+	mvn compile package install assembly:single
 	cp target/*with-dep*.jar ~/lib
 
 run-exporter: install
