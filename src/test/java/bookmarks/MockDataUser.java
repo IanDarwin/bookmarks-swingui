@@ -16,3 +16,4 @@ public interface MockDataUser {
             aBookmarkTitle,
             mockURL);
 }
+

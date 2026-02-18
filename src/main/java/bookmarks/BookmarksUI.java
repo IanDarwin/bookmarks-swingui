@@ -8,6 +8,7 @@ import bookmarks.model.Bookmark;
 import bookmarks.model.Topic;
 
 import javax.swing.*;
+import javax.swing.Timer;
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
@@ -27,10 +28,22 @@ public class BookmarksUI {
 	public static final String FALLBACK_BROWSER = "firefox";
 
 	static Desktop desktop;
-	static BookmarksUI instance;
+
 	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
 	static Properties appProperties;
 	private final JDialog progressDialog;
+
+	// Model
+	final List<Topic> topicList = new Vector<>();
+	Dao dao = new JdbcDao();
+	final List<Bookmark> bookmarksList = new Vector<>();
+
+	// View
+	private final JFrame jf = new JFrame("Bookmarks");
+	private final JTextField status = new JTextField();
+	JList<Topic> topicsJList = new JList<>((Vector<Topic>)topicList);
+	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>)bookmarksList);
+	JComboBox<Topic> comboBox;
 
 	static {
 		appProperties = new Properties();
@@ -47,7 +60,7 @@ public class BookmarksUI {
 
     public static void main(String[] args) {
 
-		EventQueue.invokeLater(() -> {
+		SwingUtilities.invokeLater(() -> {
 			if (Desktop.isDesktopSupported()) {
 				desktop = Desktop.getDesktop();
 			} else {
@@ -55,21 +68,9 @@ public class BookmarksUI {
 				return;
 			}
 
-			instance = new BookmarksUI();
-			instance.jf.setVisible(true);
+            new BookmarksUI().jf.setVisible(true);
 		});
 	}
-
-	// Model
-	final List<Topic> topicList = new Vector<>();
-	Dao dao = new JdbcDao();
-	final List<Bookmark> bookmarksList = new Vector<>();
-
-	// View
-	private final JFrame jf = new JFrame("Bookmarks");
-	private final JTextField status = new JTextField();
-	JList<Topic> topicsJList = new JList<>((Vector<Topic>)topicList);
-	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>)bookmarksList);
 
 	/** Massively-long constructor */
 	private BookmarksUI() {
@@ -81,12 +82,15 @@ public class BookmarksUI {
 		mainPanel.setLayout(new GridLayout(1, 2));
 		jf.add(BorderLayout.CENTER, mainPanel);
 
-		currentThread().setUncaughtExceptionHandler((t, e) -> {
-            JOptionPane.showMessageDialog(jf, "Unexpected FAIL: " + e,
+		currentThread().setUncaughtExceptionHandler((t, errEvt) -> {
+            JOptionPane.showMessageDialog(jf, "Unexpected FAILURE: " + errEvt,
                     "Unexpected Failure", JOptionPane.ERROR_MESSAGE);
-			e.printStackTrace();
+			errEvt.printStackTrace();
             System.exit(1);
         });
+
+		topicList.addAll(dao.topics());
+		comboBox = new JComboBox<>(topicList.toArray(new Topic[0]));
 
 		JProgressBar progressBar = new JProgressBar(JProgressBar.HORIZONTAL);
 		progressBar.setIndeterminate(true);
@@ -144,13 +148,11 @@ public class BookmarksUI {
 		JMenuItem exportSubMenu = new JMenu("Export HTML");
 		JMenuItem miExportAll = new JMenuItem("All...");
 		exportSubMenu.add(miExportAll);
-		miExportAll.addActionListener(e -> {
-			doExport(Optional.empty());
-		});
+		miExportAll.addActionListener(e -> doExport(Optional.empty()));
 		JMenuItem miExportOne = new JMenuItem("Topic...");
 		exportSubMenu.add(miExportOne);
 		miExportOne.addActionListener(e -> {
-			JComboBox<Topic> comboBox = new JComboBox(topicList.toArray());
+			comboBox = new JComboBox(topicList.toArray());
 			JOptionPane.showMessageDialog(jf, comboBox, "Topic to Export",
 					JOptionPane.QUESTION_MESSAGE);
 			doExport(Optional.of((Topic)comboBox.getSelectedItem()));
@@ -198,7 +200,7 @@ public class BookmarksUI {
 			// Select the given topic
 			for (int i = 0; i < topicList.size(); i++) {
 				Topic t = topicList.get(i);
-				if (t.name().equals(topic.name())) {
+				if (t.id().equals(topic.id())) {
 					topicsJList.setSelectedIndex(i);
 					break;
 				}
@@ -281,7 +283,7 @@ public class BookmarksUI {
 			var topixEditPanel = new TopicsEditPanel();
 			int ix = topicsJList.getSelectedIndex();
 			var topic = topicList.get(ix);
-			topixEditPanel.keyTF.setText(topic.name());
+			topixEditPanel.keyTF.setText(topic.id());
 			topixEditPanel.textTF.setText(topic.description());
 
 			int result = JOptionPane.showConfirmDialog(jf,
@@ -439,16 +441,58 @@ public class BookmarksUI {
 	}
 
 	// More Actions
+	boolean cancel;
 
 	ActionListener searchAction = e -> {
-		String searchKW = JOptionPane.showInputDialog(jf, "Search for:");
-		if (searchKW.isBlank()) {
+		JTextField searchField = new JTextField(25);
+        JCheckBox topicOnlyBox = new JCheckBox("Search Current Topic Only");
+        topicOnlyBox.setSelected(false); // Default to false
+		JButton okBtn = new JButton("OK"), cnxBtn = new JButton("Cancel");
+
+		// Create a dialog from scratch, not using JOptionPane
+		JDialog dialog = new JDialog((Frame)null, "Search", true);
+
+		// When either button is clicked, hide the dialog
+		final ActionListener closeListener = evt -> dialog.setVisible(false);
+		okBtn.addActionListener(closeListener);
+		cnxBtn.addActionListener(closeListener);
+		cnxBtn.addActionListener(cnxEvt -> cancel = true);
+
+		JPanel p = new JPanel();
+		p.add(new JLabel("Search:"));
+		p.add(searchField);
+		p.add(topicOnlyBox);
+		p.add(okBtn);
+		p.add(cnxBtn);
+
+		dialog.add(p);
+		dialog.pack();
+		dialog.setLocationRelativeTo(jf);
+
+		// Request focus AFTER making the dialog visible
+		// Use a Timer to wait a bit to ensure the OS has handed focus to the app
+		Timer timer = new Timer(50, time_evt -> searchField.requestFocusInWindow());
+		timer.setRepeats(false);
+		timer.start();
+
+		dialog.setVisible(true);
+
+		String searchKW = searchField.getText();
+		if (cancel || searchKW == null || searchKW.isBlank()) {
+			return;
+		}
+		boolean limitToTopic = topicOnlyBox.isSelected();
+		if (limitToTopic && null == (Topic)comboBox.getSelectedItem()) {
+			JOptionPane.showMessageDialog(jf, "Can't limit to topic, none selected", "Error", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 		startIndefiniteProgressBar();
-		List<Bookmark> result = dao.findText(searchKW);
+		System.out.printf("Search for %s, %s in topic: \n", searchKW, limitToTopic?"Only":"Not only");
+		List<Bookmark> searchResult = limitToTopic ?
+				dao.findBookmarksByTextInTopic(searchKW, ((Topic)(comboBox.getSelectedItem())).id()):
+				dao.findBookmarksByText(searchKW);
 		bookmarksList.clear();
-		bookmarksList.addAll(result);
+		bookmarksList.addAll(searchResult);
 		bookmarkJList.updateUI();
 		stopIndefiniteProgressBar();
 	};
@@ -494,7 +538,7 @@ public class BookmarksUI {
 	void redisplayBookmarksList(Topic topic) {
 		bookmarksList.clear();
 		startIndefiniteProgressBar();
-		bookmarksList.addAll(dao.bookmarks(topic.name()));
+		bookmarksList.addAll(dao.findBookmarksInTopic(topic.id()));
 		bookmarkJList.updateUI();
 		stopIndefiniteProgressBar();
 	}

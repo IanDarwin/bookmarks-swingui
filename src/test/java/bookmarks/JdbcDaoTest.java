@@ -15,7 +15,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 
-import static bookmarks.data.JdbcDao.makePreparedStatement;
 import static bookmarks.data.JdbcDao.makeQueryString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -38,7 +37,7 @@ public class JdbcDaoTest implements MockDataUser {
             }
         }
         if (config == null) {
-            throw new IllegalArgumentException("No configuration found with name " + jdbcConnectionName);
+            throw new IllegalArgumentException("No configuration found with id " + jdbcConnectionName);
         }
 
         conn = mgr.getConnection(config);
@@ -77,7 +76,7 @@ public class JdbcDaoTest implements MockDataUser {
             var ps = conn.prepareStatement("""
                 insert into topic(id,description)values(?,?);
                 """);
-            ps.setString(1, aTopic.name());
+            ps.setString(1, aTopic.id());
             ps.setString(2, aTopic.description());
             ps.executeUpdate();
 
@@ -87,7 +86,7 @@ public class JdbcDaoTest implements MockDataUser {
                 """);
 				ps.setString(1, aBookmark.title());
 				ps.setString(2, aBookmark.url());
-				ps.setString(3, aBookmark.topic().name());
+				ps.setString(3, aBookmark.topic().id());
 				ps.executeUpdate();
             dao.topics();   // refresh the list
         } catch (SQLException ex) {
@@ -110,11 +109,11 @@ public class JdbcDaoTest implements MockDataUser {
         final String expect = """
             insert into bookmark(topic_id, text, url)
             values( ?,  ?,  ?)
-            order by name""";
+            order by id""";
         var queryStr = """
             insert into bookmark(topic_id, text, url)
-            values(\\{nb.topic().name()}, \\{nb.title()}, \\{nb.url()})
-            order by name""";
+            values(\\{nb.topic().id()}, \\{nb.title()}, \\{nb.url()})
+            order by id""";
         final String query = makeQueryString(queryStr).query();
         assertEquals(expect, query);
     }
@@ -131,15 +130,15 @@ public class JdbcDaoTest implements MockDataUser {
     public void testAddBookmark() {
         Bookmark bm = new Bookmark(2, aTopic, "My other boring bookmark", "https://foo.bar");
         dao.addBookmark(bm);
-        var list = dao.bookmarks(aTopic.name());
+        var list = dao.findBookmarksInTopic(aTopic.id());
         assertEquals(2, list.size());
         // Compare titles since generated IDs will differ
         assertEquals(bm.title(), list.getLast().title());
     }
 
     @Test
-    public void testFindText() {
-        List<Bookmark> results = dao.findText("umb");
+    public void testFindBookmarksByText() {
+        List<Bookmark> results = dao.findBookmarksByText("umb");
         assertEquals(1, results.size());
         assertEquals("Mumble", results.getFirst().title());
         assertEquals(aTopic, results.getFirst().topic());

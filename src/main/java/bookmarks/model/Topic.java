@@ -3,7 +3,7 @@ package bookmarks.model;
 /** One Topic or Subject in the Bookmarks data.
  * toString() override needed for use in JList
  */
-public record Topic(String name, String description) {
+public record Topic(String id, String description) {
 	@Override
 	public String toString() {
 		return description;

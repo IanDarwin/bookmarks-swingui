@@ -27,7 +27,7 @@ public class MockDao implements Dao {
 
     @Override
     public void updateTopic(Topic et) {
-
+        throw new UnsupportedOperationException("updateTopic");
     }
 
     @Override
@@ -36,19 +36,25 @@ public class MockDao implements Dao {
     }
 
     @Override
-    public List<Bookmark> bookmarks(String topic) {
+    public List<Bookmark> findBookmarksInTopic(String topic) {
         List<Bookmark> ret = new ArrayList<>();
         for (Bookmark b : bookmarksList) {
-            if (b.topic().name().equals(topic))
+            if (b.topic().id().equals(topic))
                 ret.add(b);
         }
         return ret;
     }
 
 	@Override
-	public List<Bookmark> findText(String searchText) {
+	public List<Bookmark> findBookmarksByText(String searchText) {
 		return List.of(new Bookmark(0, null, "Mock Bookmark!", "https://no.such.website.com/"));
 	}
+
+    @Override
+    public List<Bookmark> findBookmarksByTextInTopic(String text, String topic_id) {
+        Topic topic = new Topic("ttop", "Utopian Testian Topic");
+        return List.of(new Bookmark(0, topic, "Mock Bookmark!", "https://no.such.website.com/"));
+    }
 
     @Override
     public void addBookmark(Bookmark nb) {

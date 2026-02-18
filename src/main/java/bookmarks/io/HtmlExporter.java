@@ -24,7 +24,7 @@ public class HtmlExporter implements Exporter {
 		if (args.length == 1) {
 			log.info("Args[0] = " + args[0]);
 			for (Topic t : topics) {
-				if (t.name().equals(args[0])) {
+				if (t.id().equals(args[0])) {
 					topicOptional = Optional.of(t);
 					break;
 				}
@@ -68,8 +68,8 @@ public class HtmlExporter implements Exporter {
 
 	private void exportTopic(Dao dao, PrintWriter pout, Topic t) {
 		log.info(t.description());
-		pout.printf("<li><a name='%c'/><h1>%s</h1>\n", t.description().charAt(0), t.description());
-		var bml = dao.bookmarks(t.name());
+		pout.printf("<li><a id='%c'/><h1>%s</h1>\n", t.description().charAt(0), t.description());
+		var bml = dao.findBookmarksInTopic(t.id());
 		for (Bookmark bm : bml) {
 			pout.printf("<dt><a href='%s'>%s</a></dt>\n", bm.url(), bm.title());
 		}

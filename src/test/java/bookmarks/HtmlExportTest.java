@@ -28,7 +28,7 @@ public class HtmlExportTest implements MockDataUser {
         new HtmlExporter().exportTopics(dao, out, Optional.empty());
         String result = out.toString();
         // System.out.println("result = " + result);
-        assertTrue(result.contains("<li><a name='R'/><h1>Random topic</h1>"));
+        assertTrue(result.contains("<li><a id='R'/><h1>Random topic</h1>"));
         assertTrue(result.contains("<dt><a href='" + mockURL + "'>Mumble</a></dt>"));
     }
 }

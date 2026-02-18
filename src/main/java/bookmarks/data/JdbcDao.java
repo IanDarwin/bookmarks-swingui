@@ -3,9 +3,7 @@ package bookmarks.data;
 import java.util.ArrayList;
 import java.util.List;
 import java.sql.*;
-import java.util.regex.Pattern;
 
-import bookmarks.data.Dao;
 import bookmarks.model.Bookmark;
 import bookmarks.model.Topic;
 import com.darwinsys.sql.Configuration;
@@ -55,7 +53,7 @@ public class JdbcDao implements Dao {
                 return;
             }
         }
-        throw new IllegalArgumentException("No configuration found with name " + "bookmarks");
+        throw new IllegalArgumentException("No configuration found with id " + "bookmarks");
     }
 
     public static String getJdbcConnectionName() {
@@ -138,10 +136,10 @@ public class JdbcDao implements Dao {
         try (Connection conn = getConnection()){
             var query = """
                 insert into topic(id, description)
-                values(\\{nt.name()}, \\{nt.description()})
+                values(\\{nt.id()}, \\{nt.description()})
                 """; //
             var ps = makePreparedStatement(query);
-            ps.setString(1, nt.name());
+            ps.setString(1, nt.id());
             ps.setString(2, nt.description());
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -155,12 +153,12 @@ public class JdbcDao implements Dao {
         try (Connection conn = getConnection()){
             var query = """
                 update topic set
-                    id=\\{et.name()},
+                    id=\\{et.id()},
                     description=\\{et.description()}
-                where id = \\{et.name()}
+                where id = \\{et.id()}
                 """;
             var ps = makePreparedStatement(query);
-            ps.setString(1, et.name());
+            ps.setString(1, et.id());
             ps.setString(2, et.description());
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -172,9 +170,9 @@ public class JdbcDao implements Dao {
     @Override
     public void removeTopic(Topic rmt) {
         try (Connection conn = getConnection()){
-            var query = "delete from topic where id =  \\{rmt.name()};";
+            var query = "delete from topic where id =  \\{rmt.id()};";
             var ps = makePreparedStatement(query);
-            ps.setString(1, rmt.name());
+            ps.setString(1, rmt.id());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to delete topic " + rmt, e);
@@ -183,7 +181,7 @@ public class JdbcDao implements Dao {
     }
 
     @Override
-    public List<Bookmark> bookmarks(String topicName) {
+    public List<Bookmark> findBookmarksInTopic(String topicName) {
         try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
             var query = """
@@ -214,11 +212,11 @@ public class JdbcDao implements Dao {
         try (Connection conn = getConnection()){
             var query = """
                 insert into bookmark(topic_id, text, url)
-                values(\\{nb.topic().name()}, \\{nb.title()}, \\{nb.url()})
+                values(\\{nb.topic().id()}, \\{nb.title()}, \\{nb.url()})
                 """;
             System.out.println("QUERY==>" + makeQueryString(query).query);
             var ps = makePreparedStatement(query);
-            ps.setString(1, nb.topic().name());
+            ps.setString(1, nb.topic().id());
             ps.setString(2, nb.title());
             ps.setString(3, nb.url());
             ps.executeUpdate();
@@ -233,13 +231,13 @@ public class JdbcDao implements Dao {
         try (Connection conn = getConnection()){
             var query = """
                 update bookmark set
-                    topic_id=\\{nb.topic().name()},
+                    topic_id=\\{nb.topic().id()},
                     text=\\{nb.title()},
                     url=\\{nb.url()}
                 where id = \\{nb.id()}
                 """;
             var ps = makePreparedStatement(query);
-            ps.setString(1, nb.topic().name());
+            ps.setString(1, nb.topic().id());
             ps.setString(2, nb.title());
             ps.setString(3, nb.url());
             ps.setInt(4, nb.id());
@@ -262,7 +260,7 @@ public class JdbcDao implements Dao {
     }
 
     @Override
-    public List<Bookmark> findText(String toSearch) {
+    public List<Bookmark> findBookmarksByText(String toSearch) {
         try (Connection conn = getConnection()){
             var list = new ArrayList<Bookmark>();
             String queryString = String.format("""
@@ -284,9 +282,32 @@ public class JdbcDao implements Dao {
         }
     }
 
+    @Override
+    public List<Bookmark> findBookmarksByTextInTopic(String toSearch, String topic_id) {
+        try (Connection conn = getConnection()){
+            var list = new ArrayList<Bookmark>();
+            String queryString = String.format("""
+                    select id, topic_id, text, url from %s
+                    where lower(text) like lower('%%%s%%') AND topic_id = '%s' order by text
+                    """, TABLE_BOOKMARK, toSearch, topic_id);
+            var stmt = conn.prepareStatement(queryString);
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                list.add(new Bookmark(
+                        rs.getInt(1),
+                        topicNameToTopic(rs.getString(2)),
+                        rs.getString(3),
+                        rs.getString(4)));
+            }
+            return list;
+        } catch (SQLException sex) {
+            throw new RuntimeException("Database error: " + sex, sex);
+        }
+    }
+
     private Topic topicNameToTopic(String string) {
         for (Topic t : topics) {
-            if (t.name().equals(string)) {
+            if (t.id().equals(string)) {
                 return t;
             }
         }
