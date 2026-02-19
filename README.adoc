@@ -31,6 +31,7 @@ This file must contain the following lines (with appropriate values after the '=
 == TODO:
 
 	Data
+		Provide a default SQLite3 database with the software.
 	    Replace crufty DAO with Jakarta Data.
 	Settings: login
 		Multi-user access with authentication. OAUTH2 presumably.
