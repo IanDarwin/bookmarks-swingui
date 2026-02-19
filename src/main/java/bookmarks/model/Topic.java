@@ -1,6 +1,6 @@
 package bookmarks.model;
 
-/** One Topic or Subject in the Bookmarks data.
+/** One Topic aka Subject in the Bookmarks data.
  * toString() override needed for use in JList
  */
 public record Topic(String id, String description) {
@@ -9,7 +9,11 @@ public record Topic(String id, String description) {
 		return description;
 	}
 
-	public Topic with(String key, String description) {
-		return new Topic(key, description);
+	public Topic withId(String id) {
+		return new Topic(id, description);
+	}
+
+	public Topic withDescription(String description) {
+		return new Topic(id, description);
 	}
 }

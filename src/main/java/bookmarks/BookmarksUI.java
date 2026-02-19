@@ -41,9 +41,11 @@ public class BookmarksUI {
 	// View
 	private final JFrame jf = new JFrame("Bookmarks");
 	private final JTextField status = new JTextField();
+	// Shows in the main view
 	JList<Topic> topicsJList = new JList<>((Vector<Topic>)topicList);
+	// Only used when adding/editing
+	JComboBox<Topic> topicsComboBox;
 	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>)bookmarksList);
-	JComboBox<Topic> comboBox;
 
 	static {
 		appProperties = new Properties();
@@ -81,6 +83,7 @@ public class BookmarksUI {
 		JPanel mainPanel = new JPanel();
 		mainPanel.setLayout(new GridLayout(1, 2));
 		jf.add(BorderLayout.CENTER, mainPanel);
+		topicsJList.setSelectedValue(null, false);
 
 		currentThread().setUncaughtExceptionHandler((t, errEvt) -> {
             JOptionPane.showMessageDialog(jf, "Unexpected FAILURE: " + errEvt,
@@ -90,8 +93,8 @@ public class BookmarksUI {
         });
 
 		topicList.addAll(dao.topics());
-		comboBox = new JComboBox<>(topicList.toArray(new Topic[0]));
-
+		topicsComboBox = new JComboBox<>(topicList.toArray(new Topic[0]));
+		topicsComboBox.setSelectedItem(null);
 		JProgressBar progressBar = new JProgressBar(JProgressBar.HORIZONTAL);
 		progressBar.setIndeterminate(true);
 		JOptionPane pane = new JOptionPane();
@@ -152,10 +155,10 @@ public class BookmarksUI {
 		JMenuItem miExportOne = new JMenuItem("Topic...");
 		exportSubMenu.add(miExportOne);
 		miExportOne.addActionListener(e -> {
-			comboBox = new JComboBox(topicList.toArray());
-			JOptionPane.showMessageDialog(jf, comboBox, "Topic to Export",
+			topicsComboBox = new JComboBox(topicList.toArray());
+			JOptionPane.showMessageDialog(jf, topicsComboBox, "Topic to Export",
 					JOptionPane.QUESTION_MESSAGE);
-			doExport(Optional.of((Topic)comboBox.getSelectedItem()));
+			doExport(Optional.of((Topic) topicsComboBox.getSelectedItem()));
 		});
 		fileMenu.add(exportSubMenu);
 		fileMenu.addSeparator();
@@ -291,7 +294,7 @@ public class BookmarksUI {
 			if (result != JOptionPane.OK_OPTION) {
 				return;
 			}
-			Topic newTopic = topic.with(topixEditPanel.keyTF.getText(), topixEditPanel.textTF.getText());
+			Topic newTopic = new Topic(topixEditPanel.keyTF.getText(), topixEditPanel.textTF.getText());
 			dao.updateTopic(newTopic);
 			redisplayTopicsList();
 		});
@@ -481,15 +484,16 @@ public class BookmarksUI {
 		if (cancel || searchKW == null || searchKW.isBlank()) {
 			return;
 		}
+		final Topic currentTopic = (Topic) (topicsJList.getSelectedValue());
 		boolean limitToTopic = topicOnlyBox.isSelected();
-		if (limitToTopic && null == (Topic)comboBox.getSelectedItem()) {
+		if (limitToTopic && null == currentTopic) {
 			JOptionPane.showMessageDialog(jf, "Can't limit to topic, none selected", "Error", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 		startIndefiniteProgressBar();
-		System.out.printf("Search for %s, %s in topic: \n", searchKW, limitToTopic?"Only":"Not only");
+		System.out.printf("Search for %s, %s in topic %s\n", searchKW, limitToTopic?"Only":"Not only", currentTopic);
 		List<Bookmark> searchResult = limitToTopic ?
-				dao.findBookmarksByTextInTopic(searchKW, ((Topic)(comboBox.getSelectedItem())).id()):
+				dao.findBookmarksByTextInTopic(searchKW, currentTopic.id()):
 				dao.findBookmarksByText(searchKW);
 		bookmarksList.clear();
 		bookmarksList.addAll(searchResult);
