@@ -9,13 +9,14 @@ in the user's chosen Browser application.
 All access to data is via an implementation of the DAO interface.
 
 The default version of the DAO Works over JDBC to access the database.
+Should be replaced with Jakarta Data or maybe Spring Data.
+Even better would be to use the REST api, but that isn't quite ready yet.
+
 An earlier implementation was done as a shell script using the psql command.
 In my case the DB is remote, but I have an encrypted VPN between my dev machine
 and the server.
 You'll need the _.db.properties_ file, whose format is documented in the README for
 https://github.com/IanDarwin/darwinsys-api/[].
-
-An even better DAO would use the REST api, which isn't quite ready.
 
 == Running Tests
 
@@ -29,11 +30,12 @@ This file must contain the following lines (with appropriate values after the '=
 
 == TODO:
 
-	UI:
-	    "indefinite progress" indicator for bg tasks sometimes doesn't run - prob. threading issue
+	Data
+	    Replace crufty DAO with Jakarta Data.
 	Settings: login
 		Multi-user access with authentication. OAUTH2 presumably.
 
 == Longer term TODO
 
-	Browser plugin would be nice.
+	Browser plugin(s) would be nice. Apparently you need one for Firefox and
+	one for Chrome & its derivatives (which includes at least Edge).
