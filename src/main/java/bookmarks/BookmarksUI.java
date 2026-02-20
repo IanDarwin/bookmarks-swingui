@@ -6,6 +6,8 @@ import bookmarks.io.HtmlExporter;
 import bookmarks.io.HtmlImporter;
 import bookmarks.model.Bookmark;
 import bookmarks.model.Topic;
+import com.darwinsys.swingui.ClearableTextField;
+import com.darwinsys.swingui.layout.ColumnLayout;
 
 import javax.swing.*;
 import javax.swing.Timer;
@@ -21,6 +23,9 @@ import java.util.List;
 
 import static java.lang.Thread.currentThread;
 
+/**
+ * The main program for the Swing UI for Bookmarks.
+ */
 public class BookmarksUI {
 
 	public static final String EMPTY_BOOKMARKS_LIST_MESSAGE = "Select a topic to view bookmarked articles. Use Help menu for help.";
@@ -448,9 +453,10 @@ public class BookmarksUI {
 	boolean cancel;
 
 	ActionListener searchAction = e -> {
-		JTextField searchField = new JTextField(25);
+		ClearableTextField searchField = new ClearableTextField("Search...", 20);
+		searchField.setColumns(20);
 		searchField.setText(lastSearchString);
-        JCheckBox topicOnlyBox = new JCheckBox("Search Current Topic Only");
+        JCheckBox topicOnlyBox = new JCheckBox("In Current Topic Only");
         topicOnlyBox.setSelected(false); // Default to false
 		JButton okBtn = new JButton("OK"), cnxBtn = new JButton("Cancel");
 
@@ -463,22 +469,49 @@ public class BookmarksUI {
 		cnxBtn.addActionListener(closeListener);
 		cnxBtn.addActionListener(cnxEvt -> cancel = true);
 
-		JPanel p = new JPanel();
-		p.add(new JLabel("Search:"));
-		p.add(searchField);
-		p.add(topicOnlyBox);
-		p.add(okBtn);
-		p.add(cnxBtn);
+		JPanel panel = new JPanel(new ColumnLayout(ColumnLayout.Y_AXIS));
+		panel.setFocusable(true);
 
-		dialog.add(p);
+		// Create an action for Esc
+		Action escAction = new AbstractAction() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				cancel = true;
+				dialog.setVisible(false);
+			}
+		};
+
+		// Bind Esc to the action in the panel's input map
+		panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(
+			KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "escAction"
+		);
+		panel.getActionMap().put("escAction", escAction);
+
+		JPanel topPanel = new JPanel();
+		topPanel.add(new JLabel("Search:"));
+		topPanel.add(searchField);
+		panel.add(topPanel);
+		JPanel midPanel = new JPanel();
+		midPanel.add(topicOnlyBox);
+		panel.add(midPanel);
+		JPanel btnPanel = new JPanel(new FlowLayout());
+		btnPanel.add(okBtn);
+		btnPanel.add(cnxBtn);
+		panel.add(btnPanel);
+
+		dialog.add(panel);
 		dialog.pack();
+		dialog.getRootPane().setDefaultButton(okBtn);
 		dialog.setLocationRelativeTo(jf);
 
 		// Request focus AFTER making the dialog visible
 		// Use a Timer to wait a bit to ensure the OS has handed focus to the app
-		Timer timer = new Timer(50, time_evt -> searchField.requestFocusInWindow());
+		Timer timer = new Timer(50, time_evt -> {
+			searchField.requestFocusInWindow();
+		});
 		timer.setRepeats(false);
 		timer.start();
+		cancel = false;
 
 		dialog.setVisible(true);
 
