@@ -32,6 +32,7 @@ public class BookmarksUI {
 	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
 	static Properties appProperties;
 	private final JDialog progressDialog;
+	String lastSearchString;
 
 	// Model
 	final List<Topic> topicList = new Vector<>();
@@ -448,6 +449,7 @@ public class BookmarksUI {
 
 	ActionListener searchAction = e -> {
 		JTextField searchField = new JTextField(25);
+		searchField.setText(lastSearchString);
         JCheckBox topicOnlyBox = new JCheckBox("Search Current Topic Only");
         topicOnlyBox.setSelected(false); // Default to false
 		JButton okBtn = new JButton("OK"), cnxBtn = new JButton("Cancel");
@@ -484,6 +486,7 @@ public class BookmarksUI {
 		if (cancel || searchKW == null || searchKW.isBlank()) {
 			return;
 		}
+		lastSearchString = searchKW;
 		final Topic currentTopic = (Topic) (topicsJList.getSelectedValue());
 		boolean limitToTopic = topicOnlyBox.isSelected();
 		if (limitToTopic && null == currentTopic) {
