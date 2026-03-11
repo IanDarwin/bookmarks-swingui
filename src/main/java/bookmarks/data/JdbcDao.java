@@ -241,7 +241,7 @@ public class JdbcDao implements Dao {
             ps.setString(2, nb.title());
             ps.setString(3, nb.url());
             ps.setInt(4, nb.id());
-                //.executeUpdate();
+            ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to create bookmark", e);
         }
