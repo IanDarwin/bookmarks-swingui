@@ -34,7 +34,7 @@ public class BookmarksUI {
 
 	static Desktop desktop;
 
-	static final int WIDTH = 800, HEIGHT = 600;	// pack() makes it too small
+	static final int WIDTH = 800, HEIGHT = 600;    // pack() makes it too small
 	static Properties appProperties;
 	private final JDialog progressDialog;
 	String lastSearchString;
@@ -48,10 +48,10 @@ public class BookmarksUI {
 	private final JFrame jf = new JFrame("Bookmarks");
 	private final JTextField status = new JTextField();
 	// Shows in the main view
-	JList<Topic> topicsJList = new JList<>((Vector<Topic>)topicList);
+	JList<Topic> topicsJList = new JList<>((Vector<Topic>) topicList);
 	// Only used when adding/editing
 	JComboBox<Topic> topicsComboBox;
-	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>)bookmarksList);
+	JList<Bookmark> bookmarkJList = new JList<>((Vector<Bookmark>) bookmarksList);
 
 	static {
 		appProperties = new Properties();
@@ -66,7 +66,7 @@ public class BookmarksUI {
 		}
 	}
 
-    public static void main(String[] args) {
+	public static void main(String[] args) {
 
 		SwingUtilities.invokeLater(() -> {
 			if (Desktop.isDesktopSupported()) {
@@ -76,8 +76,16 @@ public class BookmarksUI {
 				return;
 			}
 
-            new BookmarksUI().jf.setVisible(true);
+			new BookmarksUI().jf.setVisible(true);
 		});
+	}
+
+	void eHandler(String attempted, Throwable errEvt) {
+		Throwable cause = errEvt.getCause();
+		String message = attempted + " failed: " +
+				(cause == null ? errEvt : cause);
+		JOptionPane.showMessageDialog(jf, message,
+                    "Error", JOptionPane.ERROR_MESSAGE);
 	}
 
 	/** Massively-long constructor */
@@ -92,8 +100,7 @@ public class BookmarksUI {
 		topicsJList.setSelectedValue(null, false);
 
 		currentThread().setUncaughtExceptionHandler((t, errEvt) -> {
-            JOptionPane.showMessageDialog(jf, "Unexpected FAILURE: " + errEvt,
-                    "Unexpected Failure", JOptionPane.ERROR_MESSAGE);
+			eHandler("Operation", errEvt);
 			errEvt.printStackTrace();
             System.exit(1);
         });
@@ -149,8 +156,7 @@ public class BookmarksUI {
 					System.out.println("You did not choose a file to import.");
 				}
 			} catch (Exception ex) {
-				JOptionPane.showMessageDialog(jf, "Import failed: " + e,
-						"Import failed", JOptionPane.ERROR_MESSAGE);
+				eHandler("Import ", ex);
 			}
 		});
 		fileMenu.add(miImport);
@@ -203,7 +209,7 @@ public class BookmarksUI {
 			try {
 				dao.addBookmark(bm);
 			} catch (Exception ex) {
-				JOptionPane.showMessageDialog(jf, "Add failed: " + ex);
+				eHandler("Add", ex);
 			}
 			redisplayBookmarksList(topic);
 			// Select the given topic
@@ -245,8 +251,8 @@ public class BookmarksUI {
 		helpMenu.add(miAbout);
 		miAbout.addActionListener(e -> JOptionPane.showMessageDialog(jf,
 			String.format("""
-			Bookmarks Application %s.
-			A few menu actions not implemented yet.
+			<b>Bookmarks Application %s</b>.
+			Application from <a href="https://rejmi.net/">Rejminet Group Inc</a>.
 		""", appProperties.getProperty("version"))));
 
 		// Set up Drag-n-drop to move a bookmark to a new topic
