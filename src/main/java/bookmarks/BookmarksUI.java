@@ -546,6 +546,12 @@ public class BookmarksUI {
 	ActionListener editBookmarkAction = e -> {
 		var bmEditPanel = new BookmarkEditPanel(topicList);
 		int ix = bookmarkJList.getSelectedIndex();
+		if (ix > bookmarksList.size()) {
+			System.err.printf("BUG: edit: asked for item %d but bookmarksList.size() == %d\n",
+					ix, bookmarksList.size());
+			JOptionPane.showMessageDialog(jf, "Bug: Edit: Internal synch error.");
+			return;
+		}
 		if (ix < 0) {
 			JOptionPane.showMessageDialog(jf, "Nothing to edit");
             return;
