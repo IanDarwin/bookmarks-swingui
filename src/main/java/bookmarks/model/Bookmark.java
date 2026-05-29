@@ -17,4 +17,9 @@ public record Bookmark(int id, Topic topic, String title, String url) {
 	public Bookmark with(Topic topic) {
 		return with(topic, title, url);
 	}
+	/** Whole thing */
+	public String toDebugString() {
+		return String.format("Bookmark[(]%d, %s, %s, %s]",
+				id, topic, title, url);
+	}
 }

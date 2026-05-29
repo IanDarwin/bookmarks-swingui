@@ -245,6 +245,33 @@ public class BookmarksUI {
 		miPrefs.setEnabled(false);
 		editMenu.add(miPrefs);
 
+		JMenu viewMenu = new JMenu("View");
+		bar.add(viewMenu);
+		final JMenuItem openAllInTopic = new JMenuItem("Open All in Topic");
+		viewMenu.add(openAllInTopic);
+		openAllInTopic.addActionListener(e -> {
+			topicsComboBox = new JComboBox(topicList.toArray());
+			JOptionPane.showMessageDialog(jf, topicsComboBox, "Topic to Open",
+					JOptionPane.QUESTION_MESSAGE);
+			final Optional<Topic> selectedTopic = Optional.of((Topic) topicsComboBox.getSelectedItem());
+			if (selectedTopic.isEmpty()) {
+				return;
+			}
+			final String topicName = selectedTopic.get().id();
+			List<Bookmark> topical = dao.findBookmarksInTopic(topicName);
+			if (topical.size() > 20) {
+				JOptionPane.showMessageDialog(jf,
+						String.format("Topic %s has %d bookmarks, too many to open at once, max %d",
+								topicName, topical.size(), 20));
+				return;	// Don't try!
+			}
+			for (Bookmark bm : topical) {
+				// System.out.println("bm.toFullString() = " + bm.toDebugString());
+				launchURL(bm.url());
+			}
+		});
+
+
 		JMenu helpMenu = new JMenu("Help");
 		bar.add(helpMenu);
 		JMenuItem miAbout = new JMenuItem("About...");
@@ -328,22 +355,7 @@ public class BookmarksUI {
 				// Avoid doing the update twice
 				return;
 			var urlStr = bookmarkJList.getSelectedValue().url();
-			if (desktop.isSupported(Desktop.Action.BROWSE)) {
-				try {
-					desktop.browse(new java.net.URI(urlStr));
-				} catch (IOException | URISyntaxException ex) {
-					JOptionPane.showMessageDialog(jf, "Desktop.browse() failed: " + ex);
-				}
-			} else {
-				System.out.println(
-					"Desktop doesn't support browse(); trying to view " + urlStr + " in " + FALLBACK_BROWSER);
-				try {
-					Runtime.getRuntime().exec(new String[]{FALLBACK_BROWSER, urlStr});
-				} catch (IOException ex) {
-					JOptionPane.showMessageDialog(jf,
-						"Desktop.browse() not supported AND direct invocation failed: " + ex);
-				}
-			}
+			launchURL(urlStr);
 		});
 
 		jf.add(BorderLayout.SOUTH, status);
@@ -401,6 +413,29 @@ public class BookmarksUI {
 
 		jf.setSize(WIDTH, HEIGHT);
 		jf.setLocation(50, 50);
+	}
+
+	private static boolean shown = false;
+	private void launchURL(String urlStr) {
+		if (desktop.isSupported(Desktop.Action.BROWSE)) {
+			try {
+				desktop.browse(new URI(urlStr));
+			} catch (IOException | URISyntaxException ex) {
+				JOptionPane.showMessageDialog(jf, "Desktop.browse() failed: " + ex);
+			}
+		} else {
+			if (!shown) {
+				System.out.println(
+						"Desktop doesn't support browse(); trying to view " + urlStr + " in " + FALLBACK_BROWSER);
+				shown = true;
+			}
+			try {
+				Runtime.getRuntime().exec(new String[]{FALLBACK_BROWSER, urlStr});
+			} catch (IOException ex) {
+				JOptionPane.showMessageDialog(jf,
+					"Desktop.browse() not supported AND direct invocation failed: " + ex);
+			}
+		}
 	}
 	// End of crazy-long GUI constructor
 

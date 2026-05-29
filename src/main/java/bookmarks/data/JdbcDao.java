@@ -192,7 +192,7 @@ public class JdbcDao implements Dao {
             try (var ps = makePreparedStatement(query)) {
                 ps.setString(1, topicName);
                 rs = ps.executeQuery();
-                Topic topic = topicNameToTopic(topicName);
+                Topic topic = topicIdToTopic(topicName);
                 while (rs.next()) {
                     list.add(new Bookmark(
                             rs.getInt(1),
@@ -272,7 +272,7 @@ public class JdbcDao implements Dao {
             while (rs.next()) {
                 list.add(new Bookmark(
                         rs.getInt(1),
-                        topicNameToTopic(rs.getString(2)),
+                        topicIdToTopic(rs.getString(2)),
                         rs.getString(3),
                         rs.getString(4)));
             }
@@ -295,7 +295,7 @@ public class JdbcDao implements Dao {
             while (rs.next()) {
                 list.add(new Bookmark(
                         rs.getInt(1),
-                        topicNameToTopic(rs.getString(2)),
+                        topicIdToTopic(rs.getString(2)),
                         rs.getString(3),
                         rs.getString(4)));
             }
@@ -305,12 +305,12 @@ public class JdbcDao implements Dao {
         }
     }
 
-    private Topic topicNameToTopic(String string) {
+    private Topic topicIdToTopic(String string) {
         for (Topic t : topics) {
             if (t.id().equals(string)) {
                 return t;
             }
         }
-        throw new RuntimeException("Topic " + string + " not found!");
+        throw new RuntimeException("Topic '" + string + "' not found!");
     }
 }
