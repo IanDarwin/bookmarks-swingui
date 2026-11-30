@@ -36,16 +36,16 @@
 		<maven.compiler.testSource>${javase.version}</maven.compiler.testSource>
 		<maven.compiler.testTarget>${javase.version}</maven.compiler.testTarget>
 		<maven.javadoc.failOnError>false</maven.javadoc.failOnError>
-		<junit5.version>5.8.1</junit5.version>
-		<postgresqldriver.version>42.7.1</postgresqldriver.version>
-		<hsqldb.version>2.7.2</hsqldb.version>
+		<junit5.version>6.1.3</junit5.version>
+		<postgresqldriver.version>42.7.15</postgresqldriver.version>
+		<hsqldb.version>2.7.4</hsqldb.version>
 	</properties>
 
 	<dependencies>
 		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
-			<version>1.15.3</version>
+			<version>1.24.1</version>
 		</dependency>
 		<dependency>
 			<groupId>com.darwinsys</groupId>
