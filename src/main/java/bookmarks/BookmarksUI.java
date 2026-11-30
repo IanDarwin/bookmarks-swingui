@@ -144,20 +144,23 @@ public class BookmarksUI {
 		bar.add(fileMenu);
 		JMenuItem miImport = new JMenuItem("Import HTML...");
 		miImport.addActionListener(e -> {
-			try {
+
 				var chooser = new JFileChooser();
 				chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
 				int returnVal = chooser.showOpenDialog(jf);
 				if (returnVal == JFileChooser.APPROVE_OPTION) {
 					File file = chooser.getSelectedFile();
 					System.out.println("You chose " + file.getPath());
-					new HtmlImporter().importAll(dao, new FileInputStream(file));
+					int n = 0;
+					try {
+						n = new HtmlImporter().importAll(dao, new FileInputStream(file));
+					} catch (Exception ex) {
+						JOptionPane.showMessageDialog(jf, "Some import(s) failed: " + ex, "Problems", JOptionPane.ERROR_MESSAGE);
+					}
+					JOptionPane.showMessageDialog(jf, String.format("Imported %d bookmarks from %s.", n, file)), "OK", JOptionPane.INFORMATION_MESSAGE);
 				} else {
-					System.out.println("You did not choose a file to import.");
+					JOptionPane.showMessageDialog(jf, "You did not choose a file to import.", "No File", JOptionPane.WARNING_MESSAGE);
 				}
-			} catch (Exception ex) {
-				eHandler("Import ", ex);
-			}
 		});
 		fileMenu.add(miImport);
 		JMenuItem exportSubMenu = new JMenu("Export HTML");

@@ -16,7 +16,7 @@ public class HtmlImporter implements Importer {
 
 	public static final String STANDARD_BOOKMARK_DTD_NAME = "netscape-bookmark-file-1";
 
-	public void importAll(Dao dao, InputStream in) {
+	public int importAll(Dao dao, InputStream in) {
 		// Can't use XML DOM API because the typical bookmarks export
 		// doesn't even vaguely resemble well-formed XML. Use JSoup.
 		try {
@@ -37,6 +37,7 @@ public class HtmlImporter implements Importer {
 			Elements tagsList = doc.getElementsByAttribute("add_date");
 			Topic currTopic = null;
 			boolean ignoreMode = false;
+            int imports = 0;
 			for (Element tag : tagsList) {
 				var text = tag.text();
 				switch(tag.tagName()) {
@@ -64,11 +65,13 @@ public class HtmlImporter implements Importer {
 						Bookmark nb = new Bookmark(0, currTopic, text, url);
 						System.out.println("Bookmark " + nb);
 						dao.addBookmark(nb);
+                        ++imports;
 						break;
 					default:
 						// empty
 				}
 			}
+            return imports;
 		} catch (Exception e) {
 			throw new RuntimeException("Import failed", e);
 		}
