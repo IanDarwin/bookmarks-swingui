@@ -29,7 +29,11 @@ public class HtmlImporterTest {
 
 	@Test
 	public void testImport() {
+		final Topic topic = new Topic("other", "Other Bookmarks");
+		dao.addTopic(topic);
 		new HtmlImporter().importAll(dao, new ByteArrayInputStream(bookmarksFF.getBytes()));
+		System.out.println("Bookmarks in Topic " + topic);
+		dao.findBookmarksInTopic("other").forEach(System.out::println);
 	}
 
 	/** Short sample exported from FireFox */

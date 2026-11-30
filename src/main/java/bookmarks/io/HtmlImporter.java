@@ -36,22 +36,30 @@ public class HtmlImporter implements Importer {
 			// FireFox and Chrome export files.
 			Elements tagsList = doc.getElementsByAttribute("add_date");
 			Topic currTopic = null;
+			boolean ignoreMode = false;
 			for (Element tag : tagsList) {
 				var text = tag.text();
 				switch(tag.tagName()) {
 					case "h3":
-						if (text.startsWith("place:"))
-							break;
-						currTopic = new Topic(text, text);
-						System.out.println("Topic " + currTopic);
+						ignoreMode = (text.equals("Mozilla Firefox")
+								|| text.equals("Bookmarks Toolbar")
+								|| tag.baseUri().startsWith("place:"));
+						if (ignoreMode)
+							continue;
 						for (Topic tx : dao.topics()) {
-							if (tx.description().equals(text)) {
+							if (tx.description().equals(text) || tx.id().equals(text)) {
+								currTopic = tx;
 								break;	// already present
 							}
 						}
-						dao.addTopic(currTopic);
+						System.out.println("Topic " + currTopic);
+						if (currTopic == null) {
+							throw new IllegalArgumentException("Could not find topic for " + text);
+						}
 						break;
 					case "a":
+						if (ignoreMode)
+							continue;
 						var url = tag.attr("href");
 						Bookmark nb = new Bookmark(0, currTopic, text, url);
 						System.out.println("Bookmark " + nb);

@@ -132,20 +132,21 @@ public class JdbcDao implements Dao {
     }
 
     @Override
-    public void addTopic(Topic nt) {
+    public Topic addTopic(Topic topic) {
         try (Connection conn = getConnection()){
             var query = """
                 insert into topic(id, description)
                 values(\\{nt.id()}, \\{nt.description()})
                 """; //
             var ps = makePreparedStatement(query);
-            ps.setString(1, nt.id());
-            ps.setString(2, nt.description());
+            ps.setString(1, topic.id());
+            ps.setString(2, topic.description());
             ps.executeUpdate();
+            topics();   // refresh in-memory list
+            return topic;
         } catch (SQLException e) {
             throw new RuntimeException("Failed to create topic", e);
         }
-        topics();   // refresh
     }
 
     @Override
@@ -168,16 +169,25 @@ public class JdbcDao implements Dao {
     }
 
     @Override
-    public void removeTopic(Topic rmt) {
+    public void removeTopic(Topic topic) {
         try (Connection conn = getConnection()){
             var query = "delete from topic where id =  \\{rmt.id()};";
             var ps = makePreparedStatement(query);
-            ps.setString(1, rmt.id());
+            ps.setString(1, topic.id());
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to delete topic " + rmt, e);
+            throw new RuntimeException("Failed to delete topic " + topic, e);
         }
         topics();   // refresh
+    }
+
+    @Override
+    public Topic findTopicByText(String text) {
+        for (Topic newTopic : topics) {
+            if (newTopic.description().equals(text))
+            return newTopic;
+        }
+        throw new RuntimeException("Failed to find topic like " + text);
     }
 
     @Override
@@ -205,6 +215,11 @@ public class JdbcDao implements Dao {
         } catch (SQLException sex) {
             throw new RuntimeException("Database error: " + sex, sex);
         }
+    }
+
+    @Override
+    public List<Bookmark> findBookmarksInTopic(Topic topic) {
+        return findBookmarksInTopic(topic.description());
     }
 
     @Override

@@ -21,8 +21,9 @@ public class MockDao implements Dao {
     }
 
     @Override
-    public void addTopic(Topic nt) {
-        topicList.add(nt);
+    public Topic addTopic(Topic topic) {
+        topicList.add(topic);
+        return topic;
     }
 
     @Override
@@ -36,6 +37,16 @@ public class MockDao implements Dao {
     }
 
     @Override
+    public Topic findTopicByText(String text) {
+        for (Topic topic : topicList) {
+            if (topic.description().contains(text)) {
+                return topic;
+            }
+        }
+        throw new IllegalArgumentException("Found no topic with text " + text);
+    }
+
+    @Override
     public List<Bookmark> findBookmarksInTopic(String topic) {
         List<Bookmark> ret = new ArrayList<>();
         for (Bookmark b : bookmarksList) {
@@ -44,6 +55,10 @@ public class MockDao implements Dao {
         }
         return ret;
     }
+    public List<Bookmark> findBookmarksInTopic(Topic topic) {
+        return findBookmarksInTopic(topic.description());
+    }
+
 
 	@Override
 	public List<Bookmark> findBookmarksByText(String searchText) {

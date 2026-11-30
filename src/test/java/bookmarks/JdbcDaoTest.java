@@ -157,4 +157,10 @@ public class JdbcDaoTest implements MockDataUser {
         List<Bookmark> results = dao.findBookmarksByTextInTopic("Mumb", "jibberish");
         assertEquals(0, results.size());
     }
+
+    @Test
+    public void testFindTopicByText() {
+        Topic t = dao.findTopicByText(aTopic.description());
+        assertEquals(aTopic, t);
+    }
 }
