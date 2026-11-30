@@ -101,7 +101,6 @@ public class BookmarksUI {
 
 		currentThread().setUncaughtExceptionHandler((t, errEvt) -> {
 			eHandler("Operation", errEvt);
-			errEvt.printStackTrace();
             System.exit(1);
         });
 
@@ -174,7 +173,9 @@ public class BookmarksUI {
 			topicsComboBox = new JComboBox(topicList.toArray());
 			JOptionPane.showMessageDialog(jf, topicsComboBox, "Topic to Export",
 					JOptionPane.QUESTION_MESSAGE);
-			doExport(Optional.of((Topic) topicsComboBox.getSelectedItem()));
+			if (topicsComboBox.getSelectedIndex() >= 0) {
+				doExport(Optional.of((Topic) topicsComboBox.getSelectedItem()));
+			}
 		});
 		fileMenu.add(exportSubMenu);
 		fileMenu.addSeparator();
