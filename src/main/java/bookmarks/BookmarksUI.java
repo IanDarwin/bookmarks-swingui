@@ -157,7 +157,8 @@ public class BookmarksUI {
 					} catch (Exception ex) {
 						JOptionPane.showMessageDialog(jf, "Some import(s) failed: " + ex, "Problems", JOptionPane.ERROR_MESSAGE);
 					}
-					JOptionPane.showMessageDialog(jf, String.format("Imported %d bookmarks from %s.", n, file)), "OK", JOptionPane.INFORMATION_MESSAGE);
+					JOptionPane.showMessageDialog(jf, 
+						String.format("Imported %d bookmarks from %s.", n, file), "OK", JOptionPane.INFORMATION_MESSAGE);
 				} else {
 					JOptionPane.showMessageDialog(jf, "You did not choose a file to import.", "No File", JOptionPane.WARNING_MESSAGE);
 				}
